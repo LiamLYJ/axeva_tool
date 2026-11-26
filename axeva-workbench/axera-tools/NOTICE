@@ -1,0 +1,34 @@
+axera-tools
+
+The workbench software is distributed under the Apache License, Version 2.0.
+The full license accompanies this notice in LICENSE.
+
+Workbench references
+
+The workflow and interface draw on jackwuwei/microduck-tools, including
+the XL330 workbench and the IMU calibration procedure. The upstream
+Apache-2.0 license carries the following attribution for that project:
+
+    Copyright 2026 Pollen Robotics
+
+https://github.com/jackwuwei/microduck-tools/blob/ed16c6aa7405353a3b40193b01816c4cfdf53b21/LICENSE
+
+The QMI8658A sampling convention follows axeva_fw. The joint order and
+STAND2 reference in model.py follow Axeva's Apache-2.0 model and constants,
+derived from Pollen Robotics microduck_rl.
+
+External model displayed by the workbench
+
+The default model is loaded from the sibling Axeva checkout. Its robot.xml
+adapts the Apache-2.0 walking MJCF from Pollen Robotics microduck_rl.
+Axeva changed the model name and actuator definitions.
+https://github.com/pollen-robotics/microduck_rl/tree/cb70b792312d559a4da09064d92009079671815f
+
+The 38 original STL meshes are by Pollen Robotics and are displayed
+unmodified under Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+International (CC BY-NC-SA 4.0). These terms apply to the meshes, including
+the copies served to the browser. Sharing them under that license requires
+attribution and noncommercial use. Shared adaptations must identify the
+changes and use the same or a compatible license.
+https://github.com/pollen-robotics/microduck_rl/blob/cb70b792312d559a4da09064d92009079671815f/LICENSE-MODELS.md
+https://creativecommons.org/licenses/by-nc-sa/4.0/
