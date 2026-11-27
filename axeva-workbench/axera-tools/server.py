@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """axera-tools IMU calibration workbench. Python 3.10+, stdlib only, loopback HTTP."""
 import argparse
+import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -8,18 +9,50 @@ import signal
 import threading
 from urllib.parse import parse_qs, urlsplit
 
-from model import DEFAULT_MODEL, PROJECT_ROOT, Model
+from cad_preview import read_assembly
+from model import AXEVA_ROOT, DEFAULT_MODEL, PROJECT_ROOT, Model
 from session import Session
 
 HERE = Path(__file__).resolve().parent
 
 
-def handler(session):
+def read_cad_preview(manifest_path):
+    manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+    if manifest['units'] != 'm' or not manifest['parts']:
+        raise ValueError('CAD preview must contain robot geometry in metres')
+    meshes, visuals, assets = {}, [], {}
+    root = manifest_path.resolve().parent
+    for part in manifest['parts']:
+        key = part['key']
+        path = (root / (key + '.stl')).resolve()
+        if not key.isidentifier() or path.parent != root or key in assets:
+            raise ValueError('Invalid CAD preview mesh name')
+        geometry = path.read_bytes()
+        if hashlib.sha256(geometry).hexdigest() != part['sha256']:
+            raise ValueError(f'CAD preview mesh changed: {path.name}')
+        if len(geometry) != 84 + 50 * part['triangles'] or int.from_bytes(geometry[80:84], 'little') != part['triangles']:
+            raise ValueError(f'Invalid binary CAD mesh: {path.name}')
+        assets[key] = path
+        meshes[key] = dict(url='/api/cad-mesh/'+key, scale=[1, 1, 1])
+        visuals.append(dict(mesh=key, pos=[0, 0, 0], quat=[1, 0, 0, 0],
+                            color=part['color'], body=part['name']))
+    return dict(meshes=meshes, visuals=visuals, cad_source=manifest['source'],
+                cad_archive_sha256=manifest['source_sha256'],
+                visual_sha256=hashlib.sha256(manifest_path.read_bytes()).hexdigest()), assets
+
+
+def handler(session, cad_preview=None):
     files = {'/': ('index.html', 'text/html; charset=utf-8'),
              '/NOTICE': ('NOTICE', 'text/plain; charset=utf-8'),
              '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
              '/model-view.js': ('model-view.js', 'text/javascript; charset=utf-8'),
              '/style.css': ('style.css', 'text/css; charset=utf-8')}
+
+    def view_state(since=0):
+        state = session.state(since)
+        if cad_preview and state['model']:
+            state['model'].update(cad_preview[0])
+        return state
 
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
@@ -59,7 +92,12 @@ def handler(session):
                     return self.reply(200, (HERE/name).read_bytes(), mime)
                 if url.path == '/api/state':
                     since = int(parse_qs(url.query).get('since', ['0'])[0])
-                    return self.reply(200, session.state(since))
+                    return self.reply(200, view_state(since))
+                if url.path.startswith('/api/cad-mesh/') and cad_preview:
+                    mesh = cad_preview[1].get(url.path.removeprefix('/api/cad-mesh/'))
+                    if mesh is not None:
+                        data = mesh.read_bytes() if isinstance(mesh, Path) else mesh
+                        return self.reply(200, data, 'application/octet-stream')
                 if url.path.startswith('/api/mesh/') and session.model:
                     mesh = session.model.assets.get(url.path.removeprefix('/api/mesh/'))
                     if mesh is not None:
@@ -113,7 +151,7 @@ def handler(session):
                     session.demo_pose(data)
                 else:
                     return self.reply(404, {'error': '未知操作'})
-                return self.reply(200, session.state())
+                return self.reply(200, view_state())
             except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
                 return self.reply(409, {'error': str(error)})
 
@@ -124,6 +162,7 @@ def handler(session):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--cad-preview', type=Path, help='local CAD visual mesh manifest in assembly coordinates')
     parser.add_argument('--port', type=int, default=18093)
     parser.add_argument('--model', type=Path, default=DEFAULT_MODEL)
     parser.add_argument('--out-dir', type=Path, default=PROJECT_ROOT/'tmp/calibration-workbench')
@@ -146,13 +185,23 @@ def main():
             parser.error('MuJoCo source requires mujoco==3.10.0')
     session = Session(model, args.out_dir, demo_enabled=args.demo,
                       mujoco_enabled=args.mujoco)
-    server = ThreadingHTTPServer(('127.0.0.1', args.port), handler(session))
+    cad_preview = None
+    try:
+        if args.cad_preview:
+            cad_preview = read_cad_preview(args.cad_preview)
+        elif model and args.model.resolve() == DEFAULT_MODEL.resolve():
+            cad_preview = read_assembly(AXEVA_ROOT/'cad')
+    except (OSError, ValueError, KeyError) as error:
+        parser.error(f'无法加载 CAD：{error}。请核对子模块或 --cad-preview 指定的文件。')
+    server = ThreadingHTTPServer(('127.0.0.1', args.port), handler(session, cad_preview))
     server.daemon_threads = True
     signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=server.shutdown, daemon=True).start())
     print(f'axera-tools · IMU 标定工作台 http://127.0.0.1:{server.server_port}/ '
           f'（{"MuJoCo 可用；" if args.mujoco else ""}实机模式；演示开关 {"已启用" if args.demo else "关闭"}）', flush=True)
     if model_error:
         print('模型未加载，仍可使用手动夹具参考：'+model_error, flush=True)
+        if args.model.resolve() == DEFAULT_MODEL.resolve() and not DEFAULT_MODEL.is_file():
+            print('请在 axeva_tool 仓库运行 git submodule update --init --recursive', flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -17,9 +17,11 @@ The QMI8658A sampling convention follows axeva_fw. The joint order and
 STAND2 reference in model.py follow Axeva's Apache-2.0 model and constants,
 derived from Pollen Robotics microduck_rl.
 
-External model displayed by the workbench
+Axeva CAD and calibration model
 
-The default model is loaded from the sibling Axeva checkout. Its robot.xml
+The workbench reads the robot CAD in cad/ and the calibration MJCF from
+third_party/axeva. See that submodule's THIRD_PARTY_NOTICES.md and cad/README.md
+for source attribution. Its robot.xml
 adapts the Apache-2.0 walking MJCF from Pollen Robotics microduck_rl.
 Axeva changed the model name and actuator definitions.
 https://github.com/pollen-robotics/microduck_rl/tree/cb70b792312d559a4da09064d92009079671815f

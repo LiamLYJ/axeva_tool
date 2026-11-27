@@ -22,7 +22,7 @@
     <div class="sidebar-bottom"><span class="mini-label">机体坐标系</span><div class="axis-key"><b class="axis-x">X 前</b><b class="axis-y">Y 左</b><b class="axis-z">Z 上</b></div><button id="new" class="secondary full">新建会话</button></div>
   </aside>
   <div class="workspace">
-    <section class="card model-card"><div class="panel-heading"><div><h2>Axeva 姿态参考</h2></div><span class="chip subtle">MJCF · 14 关节</span></div>
+    <section class="card model-card"><div class="panel-heading"><div><h2>Axeva 姿态参考</h2></div><span id="modelSource" class="chip subtle">MJCF · 14 关节</span></div>
       <div class="view-toolbar"><button data-view="orbit" class="view-button active">透视</button><button data-view="front" class="view-button">正面</button><button data-view="side" class="view-button">侧面</button><button id="resetView" class="view-button">重置视角</button></div>
       <div class="model-stage"><canvas id="modelView" aria-label="Axeva 三维参考模型"></canvas><span id="modelLoading" class="model-loading">正在读取机器人模型…</span><span class="orbit-hint">拖动旋转 · 滚轮缩放</span></div>
       <div class="model-note"><span id="poseHint">连接设备后，选择左侧步骤开始标定。</span><small id="modelStatus"></small><a href="/NOTICE" target="_blank" rel="noopener">模型署名与许可</a></div>

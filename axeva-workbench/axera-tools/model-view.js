@@ -1,5 +1,5 @@
 'use strict';
-// WebGL renderer for the sibling MJCF's STL visuals. No external CDN or packages.
+// WebGL renderer for CAD and MJCF STL visuals. No external CDN or packages.
 class RobotView {
   constructor(canvas) {
     this.canvas = canvas; this.yaw = -.65; this.pitch = -.1; this.zoom = 1;
@@ -25,10 +25,18 @@ class RobotView {
     canvas.addEventListener('wheel', e => { e.preventDefault(); this.zoom = Math.max(.6, Math.min(2., this.zoom*Math.exp(-e.deltaY*.001))); this.draw(); }, {passive: false});
     canvas.addEventListener('dblclick', () => this.reset());
   }
-  reset(view = 'orbit') { this.yaw = view === 'front' ? Math.PI/2 : view === 'side' ? 0 : -.65; this.pitch = view === 'orbit' ? -.1 : 0; this.zoom = 1.; this.draw(); }
+  reset(view = 'orbit') {
+    const cad = Boolean(this.model?.cad_source);
+    const orbitYaw = cad ? .84 : -.65;
+    this.yaw = view === 'front' ? Math.PI/2 : view === 'side' ? 0 : orbitYaw;
+    this.pitch = view === 'orbit' ? (cad ? .23 : -.1) : 0;
+    this.zoom = 1.;
+    this.draw();
+  }
   async setModel(model) {
     if (!model || !this.gl || this.loading === model.sha256) return;
     this.loading = model.sha256; this.model = model;
+    if (model.cad_source) this.reset();
     const text = document.getElementById('modelLoading'); text.hidden = false;
     try {
       const entries = Object.entries(model.meshes || {}); let count = 0;

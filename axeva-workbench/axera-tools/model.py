@@ -1,4 +1,4 @@
-"""Read the sibling MJCF, without MuJoCo, training dependencies, or model writes."""
+"""Read the Axeva MJCF, without MuJoCo, training dependencies, or model writes."""
 import hashlib
 import math
 from pathlib import Path
@@ -8,9 +8,9 @@ from calibration import vector
 from math3d import angle, axis_angle, mul, rotate, unit
 
 TOOL_DIR = Path(__file__).resolve().parent
-# The workbench can also be copied next to the Axeva simulation checkout.
+AXEVA_ROOT = TOOL_DIR.parent / 'third_party/axeva'
 PROJECT_ROOT = TOOL_DIR.parent if (TOOL_DIR.parent/'axeva-core/Cargo.toml').is_file() else TOOL_DIR
-DEFAULT_MODEL = PROJECT_ROOT.parent / 'axeva/src/mjlab_axeva/robot/axeva/robot.xml'
+DEFAULT_MODEL = AXEVA_ROOT / 'src/mjlab_axeva/robot/axeva/robot.xml'
 
 NAMES = ('left_hip_yaw', 'left_hip_roll', 'left_hip_pitch', 'left_knee', 'left_ankle',
          'neck_pitch', 'head_pitch', 'head_yaw', 'head_roll',

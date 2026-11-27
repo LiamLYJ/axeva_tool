@@ -171,12 +171,16 @@ function render(next) {
     `${holdout.passed ? 'C 验证通过' : 'C 验证失败'} · 门限 ±${number(holdout.limit_deg, 0)}°\n` +
     mapping.map((joint, index) => `${joint.joint}: ${number(holdout.errors_deg[index], 2)}°`).join('\n')
     : '等待独立姿态 C', holdout?.passed, holdout && !holdout.passed);
-  $('modelStatus').textContent = state.model ? `MODEL ${state.model.sha256.slice(0, 16)} · 拖动旋转，双击复位` : '模型未加载，可继续使用夹具参考标定';
-  if (!state.model) $('modelLoading').textContent = '未找到相邻 Axeva 模型；仍可使用夹具标定';
+  $('modelSource').textContent = state.model?.cad_source ? '项目 CAD · 机器人本体' : 'MJCF · 14 关节';
+  $('modelStatus').textContent = state.model?.cad_source ?
+    `Axeva CAD · ${state.model.cad_archive_sha256.slice(0, 12)} · ${state.model.visuals.length} 个装配件` : state.model ? `MODEL ${state.model.sha256.slice(0, 16)} · 拖动旋转，双击复位` : '模型未加载，可继续使用夹具参考标定';
+  if (!state.model) $('modelLoading').textContent = '模型未加载；默认模型需先运行 git submodule update --init --recursive';
   $('audit').textContent = JSON.stringify({device: p.device_label, demo: p.demo, metadata: state.metadata, calibrated: p.calibrated, raw_acceleration_counts: s?.raw_acceleration, raw_angular_velocity_counts: s?.raw_angular_velocity, acceleration_m_s2: s?.acceleration_m_s2, angular_velocity_rad_s: s?.angular_velocity_rad_s, sensor_frame: 'sensor', corrected_frame: p.calibrated.mount ? 'body' : 'sensor', recorded: state.recorded_samples, recording_limit: state.recording_limit}, null, 2);
   for (const sample of state.chart) if (sample.seq > since) { samples.push(sample); since = sample.seq; }
   samples = samples.slice(-300);
-  drawChart(); robotView.setModel(state.model);
+  drawChart();
+  const model = state.model;
+  robotView.setModel(model?.visual_sha256 ? {...model, sha256: model.visual_sha256} : model);
 }
 
 function drawChart() {
