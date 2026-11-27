@@ -1,0 +1,4 @@
+[submodule "axeva-workbench/third_party/axeva"]
+	path = axeva-workbench/third_party/axeva
+	url = ../axeva.git
+	branch = main

@@ -4,6 +4,7 @@ import json
 import math
 from pathlib import Path
 import random
+import struct
 import subprocess
 import sys
 import tempfile
@@ -15,10 +16,11 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from unittest.mock import patch
 
+from cad_preview import plate_stl, read_assembly
 from calibration import (FACES, G, corrected, empty_profile, fit_accel, fit_mount,
                          statistics_for, validate_profile, verify_static)
 from math3d import angle, axis_angle, conj, fit_rotation, norm, rotate, rpy
-from model import HOME, Model, NAMES, PROJECT_ROOT
+from model import AXEVA_ROOT, HOME, Model, NAMES, PROJECT_ROOT
 from mujoco_adapter import qmi_sample, sample_from_kinematics
 from server import DEFAULT_MODEL, handler
 from session import Session
@@ -170,7 +172,42 @@ class CalibrationTests(unittest.TestCase):
             corrected(sample, p, body=True)
 
 
-@unittest.skipUnless(DEFAULT_MODEL.is_file(), 'sibling Axeva MJCF not installed')
+class CadPreviewTests(unittest.TestCase):
+    def test_pcb_drill_is_open_through_both_faces(self):
+        data = plate_stl((0., 0., 12., 10.), [(4., 5., 2.)], 0., 1.6)
+        areas = {0.: 0., 1.6: 0.}
+        for face in struct.iter_unpack('<12fH', data[84:]):
+            a, b, c = face[3:6], face[6:9], face[9:12]
+            if a[2] == b[2] == c[2]:
+                area = ((b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0]))/2
+                areas[round(a[2], 1)] += area
+        # Each drill has a regular 64-sided cross-section.
+        expected = 120. - 32*4*math.sin(math.tau/64)
+        self.assertAlmostEqual(areas[0.], -expected, places=5)
+        self.assertAlmostEqual(areas[1.6], expected, places=5)
+
+    @unittest.skipUnless(DEFAULT_MODEL.is_file(), 'Axeva submodule not initialized')
+    def test_assembly_uses_cad_placements_and_source_units(self):
+        cad = AXEVA_ROOT/'cad'
+        assembly = json.loads((cad/'fusion/assembly_manifest.json').read_bytes())
+        view, assets = read_assembly(cad)
+        printed = [p for p in assembly['instances'] if p['body'] != 'unplaced']
+        visuals = [v for v in view['visuals'] if v['mesh'].startswith('part_')]
+        self.assertEqual(len(visuals), len(printed))
+        self.assertEqual(set(assets), {v['mesh'] for v in view['visuals']})
+        for vis, part in zip(visuals, printed):
+            key = f"part_{part['part_id']:02d}"
+            self.assertEqual(vis['mesh'], key)
+            self.assertEqual(view['meshes'][key]['scale'], [.001]*3)
+            for i, row in enumerate(part['transform'][:3]):
+                self.assertAlmostEqual(vis['pos'][i], row[3]/1000)
+                for j, axis in enumerate(((1, 0, 0), (0, 1, 0), (0, 0, 1))):
+                    self.assertAlmostEqual(rotate(vis['quat'], axis)[i], row[j], places=5)
+        self.assertEqual(view['meshes']['np_f970']['scale'], [1.]*3)
+        self.assertFalse(any('stand' in v['body'].lower() for v in view['visuals']))
+
+
+@unittest.skipUnless(DEFAULT_MODEL.is_file(), 'Axeva submodule not initialized')
 class ModelTests(unittest.TestCase):
     def test_joint_order_and_flat_sole_specific_force(self):
         model = Model(DEFAULT_MODEL)
