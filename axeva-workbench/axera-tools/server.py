@@ -14,6 +14,11 @@ from model import AXEVA_ROOT, DEFAULT_MODEL, PROJECT_ROOT, Model
 from session import Session
 
 HERE = Path(__file__).resolve().parent
+ARCHIVE_DIR = HERE.parents[1]/'calibration/ax650n-qmi8658a'
+ARCHIVE_FILES = {
+    '/api/archive/encoder': 'axeva-encoder-ranges.json',
+    '/api/archive/imu': 'axera-tools-imu-profile.json',
+}
 
 
 def read_cad_preview(manifest_path):
@@ -90,6 +95,12 @@ def handler(session, cad_preview=None):
                 if url.path in files:
                     name, mime = files[url.path]
                     return self.reply(200, (HERE/name).read_bytes(), mime)
+                if url.path in ARCHIVE_FILES:
+                    filename = ARCHIVE_FILES[url.path]
+                    path = ARCHIVE_DIR/filename
+                    if not path.is_file():
+                        return self.reply(404, {'error': '此安装未包含该实机归档'})
+                    return self.reply(200, path.read_bytes(), filename=filename)
                 if url.path == '/api/state':
                     since = int(parse_qs(url.query).get('since', ['0'])[0])
                     return self.reply(200, view_state(since))
@@ -106,6 +117,10 @@ def handler(session, cad_preview=None):
                     return self.reply(200, session.export(), filename='axera-tools-imu-survey.json')
                 if url.path == '/api/export/profile':
                     return self.reply(200, session.export()['profile'], filename='axera-tools-imu-profile.json')
+                if url.path == '/api/export/three-pose-encoder':
+                    return self.reply(200, session.export_three_pose_encoder(), filename='axeva-encoder-ranges.json')
+                if url.path == '/api/export/three-pose':
+                    return self.reply(200, session.export_three_pose(), filename='axeva-three-pose.json')
                 if url.path == '/api/export/servo-ranges':
                     return self.reply(200, session.export_servo_ranges(), filename='axeva-servo-ranges.json')
                 if url.path == '/api/export/robot-calibration':
@@ -143,6 +158,15 @@ def handler(session, cad_preview=None):
                     return self.reply(200, session.solve_servo_zero(data))
                 elif action == '/api/servo-snapshot':
                     return self.reply(200, session.snapshot_servos(data))
+                elif action in ('/api/hold-start', '/api/hold-freeze', '/api/hold-release',
+                                '/api/hold-rehold', '/api/hold-recall'):
+                    return self.reply(200, session.control_pose_hold(action.removeprefix('/api/hold-'), data))
+                elif action == '/api/three-pose-directions':
+                    return self.reply(200, session.save_three_pose_directions(data))
+                elif action == '/api/three-pose-capture':
+                    return self.reply(200, session.capture_three_pose(data))
+                elif action in ('/api/three-pose-angles', '/api/three-pose-solve'):
+                    return self.reply(200, session.update_three_pose(data, solve=action.endswith('-solve')))
                 elif action == '/api/servo-endpoint':
                     return self.reply(200, session.capture_servo_endpoint(data))
                 elif action == '/api/import':
@@ -170,6 +194,8 @@ def main():
                         help='enable synthetic data and fault controls for development tests')
     parser.add_argument('--mujoco', action='store_true',
                         help='enable Axeva MJCF IMU and virtual servo encoders')
+    parser.add_argument('--servo-calibration', action='store_true',
+                        help='enable multi-turn calibration travel and allow chassis motion during servo holds and recall')
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error('端口范围 1024–65535')
@@ -184,7 +210,7 @@ def main():
         except ImportError:
             parser.error('MuJoCo source requires mujoco==3.10.0')
     session = Session(model, args.out_dir, demo_enabled=args.demo,
-                      mujoco_enabled=args.mujoco)
+                      mujoco_enabled=args.mujoco, servo_calibration=args.servo_calibration)
     cad_preview = None
     try:
         if args.cad_preview:

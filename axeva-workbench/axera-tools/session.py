@@ -11,6 +11,8 @@ import sys
 import time
 import uuid
 
+import three_pose
+
 from calibration import (FACES, G, corrected, empty_profile, fit_accel, fit_mount,
                          statistics_for, validate_profile, vector, verify_static)
 from math3d import angle, conj, norm, rotate, rpy, unit
@@ -59,8 +61,9 @@ def session_metadata(value):
 
 
 class Session:
-    def __init__(self, model, out_dir, demo_enabled=False, mujoco_enabled=False):
+    def __init__(self, model, out_dir, demo_enabled=False, mujoco_enabled=False, *, servo_calibration=False):
         self.model, self.out_dir = model, Path(out_dir)
+        self.servo_calibration = servo_calibration
         self.demo_enabled = demo_enabled
         self.mujoco_enabled = mujoco_enabled
         self.lock = threading.RLock()
@@ -73,6 +76,7 @@ class Session:
         self.error = ''
         self.config = None
         self.identity = None
+        self.pose_hold = dict(phase='idle')
         self.history = deque(maxlen=3000)
         self.recording = deque(maxlen=50000)
         self.sequence = 0
@@ -124,7 +128,7 @@ class Session:
                 from mujoco_backend import MujocoImu
                 backend = MujocoImu(self.model.path)
             else:
-                backend = Demo(config) if mode == 'demo' else Worker(config)
+                backend = Demo(config) if mode == 'demo' else Worker(config, servo_calibration=self.servo_calibration)
             try:
                 identity = backend.open()
             except BaseException:
@@ -137,6 +141,7 @@ class Session:
                 self.history.clear()
                 self.connected = True
                 self.connected_at = time.monotonic()
+                self.pose_hold = dict(phase='idle')
                 self.stop = threading.Event()
                 self.thread = threading.Thread(target=self._sample_loop, daemon=True)
                 self.thread.start()
@@ -164,6 +169,9 @@ class Session:
                 previous = count
                 with self.condition:
                     self.sequence += 1
+                    hold = sample.pop('pose_hold', None)
+                    if hold is not None:
+                        self.pose_hold = hold
                     sample.update(host_time=time.monotonic(), wall_time=time.time(), seq=self.sequence)
                     self.history.append(sample)
                     self.recording.append(sample)
@@ -312,6 +320,113 @@ class Session:
         finally:
             self.operation.release()
 
+    def _recall_target(self, pose):
+        if not self.model or not self.config or self.config['mode'] not in ('local', 'ssh'):
+            return None
+        poses = self.captures.get('three_pose', {}).get('poses', {})
+        if poses:
+            sample = poses.get(pose)
+            identity = sample['identity'] if sample else {}
+            if ((identity.get('mode'), identity.get('host'), identity.get('device_label'), identity.get('model_sha256')) !=
+                    (self.config['mode'], self.config['host'], self.config['device_label'], self.model.sha256)):
+                return None
+            return dict(sample_id=sample['sample_id'], snapshot=sample['feedback'])
+        saved = self.captures.get('hold_drafts', {}).get(pose)
+        if not saved:
+            paired = next((row for row in self.captures['servo_snapshots'] if row['pose'] == pose), {})
+            saved = dict(paired.get('recall_identity', {}), snapshot=paired.get('snapshot'))
+        if (not saved.get('sample_id') or
+                (saved.get('mode'), saved.get('host'), saved.get('device'), saved.get('model')) !=
+                (self.config['mode'], self.config['host'], self.config['device_label'], self.model.sha256)):
+            return None
+        return saved
+
+    def _recall_pose(self, backend, request, ids, port):
+        pose = request.get('pose')
+        with self.lock:
+            saved = self._recall_target(pose) if pose in ('A', 'B', 'C') else None
+            if not saved or saved['sample_id'] != request.get('sample_id'):
+                raise ValueError('目标姿态已更新或缺少本机实测反馈，请重新选择')
+            snapshot = saved['snapshot']
+            if (request.get('supported') is not True or snapshot['port'] != port
+                    or snapshot['ids'] != ids or snapshot.get('mouth_torque') != 0):
+                raise ValueError('请确认机身支撑、舵机串口和目标姿态')
+            positions = snapshot['positions']
+            if (not isinstance(positions, list) or len(positions) != len(ids) or
+                    any(type(p) is not int or not -32767 <= p <= 32767 for p in positions)):
+                raise ValueError('目标姿态的编码器计数无效')
+            target = dict(port=port, ids=ids, pose=pose, positions=positions,
+                          offset_bytes=snapshot_offsets(snapshot))
+            has_three_poses = bool(self.captures.get('three_pose', {}).get('poses'))
+
+        if not any(k in request for k in ('run_id', 'rearm_released', 'release_tokens')):
+            return backend.request('hold-recall', **target)
+        run_id, tokens = request.get('run_id'), request.get('release_tokens')
+        if (request.get('rearm_released') is not True or not isinstance(run_id, str) or not run_id
+                or not isinstance(tokens, dict) or not tokens or not set(tokens) <= {str(i) for i in ids}
+                or any(not isinstance(v, str) or not v for v in tokens.values())):
+            raise ValueError('请核对本轮已卸力的关节，并确认全部 14 轴将加力回位')
+        # The UART owner compares the entire release-token map under its hold lock.
+        return backend.request('hold-recall-live', **target, run_id=run_id, release_tokens=tokens,
+                               confirmed=True, sample_id=saved['sample_id'],
+                               target_source='three_pose' if has_three_poses else 'legacy')
+
+    def control_pose_hold(self, action, request):
+        # Release must stay available during other work, including a capture.
+        with self.lock:
+            if not self.connected or self.config['mode'] not in ('ssh', 'local') or not self.model:
+                raise ValueError('整机原位保持需要已连接的实机和关节模型')
+            backend = self.backend
+        if action in ('release', 'rehold'):
+            sid = request.get('id')
+            if action == 'release' and sid is None:
+                return backend.request('hold-release')
+            if type(sid) is not int or sid not in self.model.info()['suggested_ids']:
+                raise ValueError('请选择模型中的一个舵机 ID')
+            run_id = request.get('run_id')
+            if not isinstance(run_id, str) or not run_id:
+                raise ValueError('请选择当前保持任务中的舵机')
+            if action == 'release':
+                return backend.request('hold-release-axis', id=sid, run_id=run_id)
+            if request.get('confirmed') is not True or not isinstance(request.get('release_token'), str) or not request['release_token']:
+                raise ValueError('请确认在手调后的当前位置重新给选中轴加力')
+        if not self.operation.acquire(False):
+            raise ValueError('请等待当前采集完成')
+        try:
+            if action == 'rehold':
+                return backend.request('hold-rehold-axis', id=sid, run_id=run_id,
+                                       release_token=request['release_token'], confirmed=True)
+            ids = list(self.model.info()['suggested_ids'])
+            port = request.get('port', '/dev/ttyS1')
+            if action == 'start':
+                if request.get('supported') is not True:
+                    raise ValueError('请先支撑机身并确认可以给 14 个关节加力')
+                return backend.request('hold-start', port=port, ids=ids)
+            pose = request.get('pose')
+            if action == 'recall':
+                return self._recall_pose(backend, request, ids, port)
+            if action != 'freeze' or pose not in ('A', 'B', 'C'):
+                raise ValueError('请选择 A、B 或 C 保存反馈')
+            if pose == 'C' and not self.profile['quality'].get('servo_calibration'):
+                raise ValueError('请先用 A、B 求解，再记录独立姿态 C')
+            snapshot = backend.request('hold-freeze', run_id=request.get('run_id'))
+            if snapshot['ids'] != ids or snapshot['port'] != port:
+                raise ValueError('保持反馈的串口或 ID 与当前模型不一致')
+            if snapshot.get('torque') != [1]*len(ids) or snapshot.get('mouth_torque') != 0:
+                raise ValueError('此姿态记录需要 14 轴全部保持和嘴部卸力确认')
+            snapshot_offsets(snapshot)
+            with self.lock:
+                if backend is not self.backend or not self.connected:
+                    raise ValueError('采集期间连接断开')
+                sample_id = uuid.uuid4().hex
+                draft = dict(sample_id=sample_id, snapshot=snapshot, device=self.config['device_label'],
+                             host=self.config['host'], mode=self.config['mode'], model=self.model.sha256)
+                self.captures.setdefault('hold_drafts', {})[pose] = draft
+                self.save()
+            return dict(sample_id=sample_id, positions=snapshot['positions'])
+        finally:
+            self.operation.release()
+
     def _servo_snapshot(self, request):
         with self.lock:
             if not self.connected or self.config['mode'] not in ('ssh', 'local', 'mujoco'):
@@ -343,15 +458,32 @@ class Session:
                                 or calibration.get('port') != port
                                 or calibration.get('simulated') != (mode == 'mujoco')):
                 raise ValueError('模型、串口或数据来源与标定记录不一致')
-        snapshot = (backend.snapshot_pose(port, ids, angles) if mode == 'mujoco'
-                    else backend.snapshot(port, ids))
-        if snapshot.get('mouth_torque') != 0 or snapshot.get('torque') != [0]*14:
-            raise ValueError('必须确认 14 个关节舵机及嘴部 ID 34 全部卸力')
-        result = dict(time=time.time(), port=port, ids=ids, angles_rad=angles, pose=slot,
-                      snapshot=snapshot, source='mujoco' if mode == 'mujoco' else 'rust-servo-probe-read-only')
+        sample_id = request.get('hold_sample_id')
+        if sample_id is not None:
+            draft = self.captures.get('hold_drafts', {}).get(slot)
+            if (not draft or draft['sample_id'] != sample_id or mode not in ('local', 'ssh')
+                    or (draft['mode'], draft['host'], draft['device'], draft['model']) !=
+                    (mode, self.config['host'], self.config['device_label'], self.model.sha256)):
+                raise ValueError('记录已更新或属于其他设备，请重新核对姿态')
+            snapshot = draft['snapshot']
+            if (snapshot['port'] != port or snapshot['ids'] != ids
+                    or snapshot['torque'] != [1]*14 or snapshot['mouth_torque'] != 0):
+                raise ValueError('保持反馈与当前串口或舵机状态不匹配')
+            source = snapshot['source']
+        else:
+            snapshot = (backend.snapshot_pose(port, ids, angles) if mode == 'mujoco'
+                        else backend.snapshot(port, ids))
+            if snapshot.get('mouth_torque') != 0 or snapshot.get('torque') != [0]*14:
+                raise ValueError('必须确认 14 个关节舵机及嘴部 ID 34 全部卸力')
+            source = 'mujoco' if mode == 'mujoco' else 'rust-servo-probe-read-only'
+        result = dict(time=snapshot.get('time', time.time()), port=port, ids=ids, angles_rad=angles,
+                      pose=slot, snapshot=snapshot, source=source)
         with self.lock:
             if not self.connected or self.stop.is_set():
                 raise ValueError('采集期间连接断开')
+            if mode in ('local', 'ssh') and self.config.get('device_label') and 'host' in self.config:
+                result['recall_identity'] = dict(sample_id=sample_id or uuid.uuid4().hex,
+                    mode=mode, host=self.config['host'], device=self.config['device_label'], model=self.model.sha256)
             if slot == 'C':
                 check_offsets(snapshot, calibration['mapping'])
                 errors = []
@@ -378,8 +510,133 @@ class Session:
             self.captures['servo_snapshots'] = [
                 c for c in self.captures['servo_snapshots'] if c['pose'] not in (slot, 'C')]
             self.captures['servo_snapshots'].append(result)
+            if 'hold_drafts' in self.captures:
+                self.captures['hold_drafts'].pop(slot, None)
+                if slot in ('A', 'B'):
+                    self.captures['hold_drafts'].pop('C', None)
             self.save()
         return result
+
+    def _three_pose_slots(self, request):
+        section = self.captures.get('three_pose', {})
+        poses = section.get('poses', {})
+        if request.get('sample_ids') != {k: p['sample_id'] for k, p in poses.items()}:
+            raise ValueError('三姿态记录已更新，请刷新后核对再操作')
+        return poses
+
+    def _save_three_pose(self, poses, result=None):
+        # Publish only a complete update, and roll back the in-memory view if disk I/O fails.
+        with self.lock:
+            previous = self.captures.get('three_pose')
+            self.captures['three_pose'] = dict(poses=poses, result=result)
+            try:
+                self.save()
+            except Exception:
+                if previous is None:
+                    del self.captures['three_pose']
+                else:
+                    self.captures['three_pose'] = previous
+                raise
+
+    def capture_three_pose(self, request):
+        if not self.operation.acquire(False):
+            raise ValueError('请等待当前操作结束')
+        try:
+            with self.lock:
+                poses = self._three_pose_slots(request)
+                slot, port, run_id = request.get('pose'), request.get('port', '/dev/ttyS1'), request.get('run_id')
+                if slot not in ('A', 'B', 'C') or (slot != 'A' and 'A' not in poses):
+                    raise ValueError('请先采集零位 A，再采集端点 B、C')
+                if not self.connected or self.config['mode'] not in ('ssh', 'local') or not self.model:
+                    raise ValueError('请先连接实机并加载关节模型')
+                if not isinstance(port, str) or not port.startswith('/dev/'):
+                    raise ValueError('请选择有效的 UART 设备')
+                if run_id is not None and (not isinstance(run_id, str) or not run_id):
+                    raise ValueError('保持批次无效，请刷新')
+                backend = self.backend
+                ids = list(self.model.info()['suggested_ids'])
+                identity = dict(device_label=self.config['device_label'], mode=self.config['mode'],
+                                host=self.config['host'], port=port, model_sha256=self.model.sha256)
+                if slot != 'A' and poses['A']['identity'] != identity:
+                    raise ValueError('设备、模型或串口与姿态 A 不一致')
+            if run_id:
+                fb = backend.request('hold-measure', run_id=run_id)
+            else:
+                first = backend.request('snapshot', port=port, ids=ids, allow_signed=True)
+                three_pose.validate_feedback(first, ids, port, None)
+                fb = backend.request('snapshot', port=port, ids=ids, allow_signed=True)
+            three_pose.validate_feedback(fb, ids, port, run_id)
+            offsets = snapshot_offsets(fb)
+            if not run_id and (snapshot_offsets(first) != offsets or
+                    any(abs(a-b) > 4 for a, b in zip(first['positions'], fb['positions']))):
+                raise ValueError('两轮全卸力读数不稳定，请扶稳机器人后重采')
+            if slot != 'A' and offsets != poses['A']['feedback']['offset_bytes']:
+                raise ValueError('舵机偏移寄存器与姿态 A 不一致，请重新核对')
+            sample = dict(sample_id=uuid.uuid4().hex, time=time.time(), identity=identity,
+                          counts=fb['positions'], feedback=fb,
+                          angles_deg=([0]*len(ids) if slot == 'A' else [None]*len(ids)))
+            with self.lock:
+                if backend is not self.backend or self.stop.is_set() or not self.connected:
+                    raise ValueError('采集期间连接断开')
+                self._save_three_pose({**({} if slot == 'A' else poses), slot: sample})
+            return dict(sample_id=sample['sample_id'], counts=sample['counts'])
+        finally:
+            self.operation.release()
+
+    def update_three_pose(self, request, solve=False):
+        if not self.operation.acquire(False):
+            raise ValueError('请等待当前操作结束')
+        try:
+            with self.lock:
+                poses = self._three_pose_slots(request)
+                if solve:
+                    result = three_pose.solve(poses)
+                    self._save_three_pose(poses, result)
+                    return result
+                slot = request.get('pose')
+                if slot not in ('B', 'C') or slot not in poses:
+                    raise ValueError('请先采集相应的 B 或 C 编码器反馈')
+                angles = three_pose.checked_angles(request.get('angles_deg'))
+                # Do not overwrite edits to the same captured column from another tab.
+                if 'previous_angles_deg' in request and request['previous_angles_deg'] != poses[slot]['angles_deg']:
+                    raise ValueError('这一列的角度已更新，请刷新后重新核对')
+                self._save_three_pose({**poses, slot: dict(poses[slot], angles_deg=angles)})
+                return dict(pose=slot, angles_deg=angles)
+        finally:
+            self.operation.release()
+
+    def save_three_pose_directions(self, request):
+        if not self.operation.acquire(False):
+            raise ValueError('请等待当前操作结束')
+        try:
+            with self.lock:
+                poses = self._three_pose_slots(request)
+                b = poses.get('B')
+                if b is None:
+                    raise ValueError('请先采集姿态 B')
+                if ('previous_directions' not in request or request['previous_directions'] != b.get('directions')
+                        or ('directions' not in b and request.get('previous_b_angles_deg') != b['angles_deg'])):
+                    raise ValueError('B 的方向或参考角已在其他页面更新，请刷新后核对')
+                directions = three_pose.checked_directions(request.get('directions'))
+                updated = dict(poses, B=dict(b, directions=directions))
+                self._save_three_pose(updated, self.captures['three_pose'].get('result'))
+                return dict(directions=directions)
+        finally:
+            self.operation.release()
+
+    def export_three_pose_encoder(self):
+        with self.lock:
+            poses = self.captures.get('three_pose', {}).get('poses', {})
+            if set(poses) != {'A', 'B', 'C'}:
+                raise ValueError('请先采集 A、B、C 三个位姿')
+            return copy.deepcopy(dict(three_pose.encoder_result(poses), session_id=self.session_id, poses=poses))
+
+    def export_three_pose(self):
+        with self.lock:
+            section = self.captures.get('three_pose', {})
+            if not section.get('result'):
+                raise ValueError('请先计算三姿态标定结果')
+            return copy.deepcopy(dict(section['result'], session_id=self.session_id, poses=section['poses']))
 
     def _range_mapping(self):
         cal = self.profile['quality'].get('servo_calibration') or {}
@@ -519,6 +776,8 @@ class Session:
             ids = request.get('ids')
             if ids != list(self.model.info()['suggested_ids']):
                 raise ValueError('ID 列表不符合当前 MJCF actuator 顺序')
+            if any(k in self.captures.get('hold_drafts', {}) for k in ('A', 'B')):
+                raise ValueError('请先填写已记录的 A/B 姿态实测角度')
             poses = {c['pose']: c for c in self.captures['servo_snapshots']}
             measurements = [poses[k] for k in ('A', 'B') if k in poses]
             if len(measurements) != 2:
@@ -526,8 +785,8 @@ class Session:
             if any(capture['ids'] != ids for capture in measurements):
                 raise ValueError('两次姿态采集的舵机 ID 顺序不一致，请重新采集')
             mode = self.config['mode']
-            expected_source = 'mujoco' if mode == 'mujoco' else 'rust-servo-probe-read-only'
-            if any(capture['snapshot'].get('source', capture['source']) != expected_source
+            sources = ('mujoco',) if mode == 'mujoco' else ('rust-servo-probe-read-only', 'servo-probe/holding')
+            if any(capture['snapshot'].get('source', capture['source']) not in sources
                    for capture in measurements):
                 raise ValueError('两次姿态采集的数据来源与当前连接不匹配')
             if measurements[0]['port'] != measurements[1]['port']:
@@ -786,11 +1045,22 @@ class Session:
                                    warmup_s=latest['host_time']-(self.connected_at or latest['host_time']),
                                    constant_raw=len(recent) >= 30 and len({
                                        (tuple(s['raw_acceleration']), tuple(s['raw_angular_velocity'])) for s in recent}) == 1)
+            section = self.captures.get('three_pose', {})
+            poses = section.get('poses', {})
             return dict(connected=self.connected, error=self.error, config=self.config, identity=self.identity,
-                        metadata=self.metadata, demo_enabled=self.demo_enabled,
+                        metadata=self.metadata, demo_enabled=self.demo_enabled, servo_calibration=self.servo_calibration,
                         mujoco_enabled=self.mujoco_enabled, local_enabled=sys.platform.startswith('linux'),
                         servo_poses={c['pose']: dict(angles=c['angles_rad'], counts=c['snapshot']['positions'])
                                      for c in self.captures['servo_snapshots']},
+                        recall_targets={slot: target['sample_id'] for slot in ('A', 'B', 'C')
+                                        if (target := self._recall_target(slot))},
+                        three_pose=dict(poses={k: {f: v[f] for f in ('sample_id', 'counts', 'angles_deg', 'directions')
+                                                    if f in v} for k, v in poses.items()},
+                                        result=copy.deepcopy(section.get('result')),
+                                        encoder_result=three_pose.encoder_result(poses) if poses else None),
+                        pose_hold=self.pose_hold.copy() if self.connected else dict(phase='offline'),
+                        hold_drafts={slot: dict(sample_id=d['sample_id'], counts=d['snapshot']['positions'])
+                                     for slot, d in self.captures.get('hold_drafts', {}).items()},
                         profile=p, latest=latest,
                         corrected=corrected(latest, p, p['calibrated']['mount']) if latest else None,
                         diagnostics=diagnostics, job=self.job,

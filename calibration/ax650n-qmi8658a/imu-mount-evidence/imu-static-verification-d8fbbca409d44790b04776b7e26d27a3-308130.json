@@ -1,0 +1,2801 @@
+{
+  "session_id": "d8fbbca409d44790b04776b7e26d27a3",
+  "device": "ax650n-qmi8658a",
+  "source": {
+    "mode": "ssh",
+    "host": "root@10.126.8.126",
+    "bus": "/dev/i2c-0",
+    "address": 106,
+    "device_label": "ax650n-qmi8658a",
+    "probe_dir": "/root/axeva_fw/bin",
+    "metadata": {
+      "robot_id": "axeva",
+      "imu_id": "QMI8658A-I2C0-0x6a",
+      "mounting_revision": "",
+      "condition_label": "",
+      "payload_mass_kg": null
+    }
+  },
+  "identity": {
+    "who_am_i": 5,
+    "revision": 124,
+    "bus": "/dev/i2c-0",
+    "address": 106,
+    "rust_probe": "/root/axeva_fw/bin/imu-probe"
+  },
+  "estimate_file": "imu-mount-estimate-d8fbbca409d44790b04776b7e26d27a3.json",
+  "estimate_sha256": "2866364d0c7fc0dfe059a3a19bc1f40df50393a345bde1d4e2beb48fd9a24e59",
+  "sensor_to_body_wxyz": [
+    0.010942595236268237,
+    -0.7057258942728053,
+    -0.036021561626993936,
+    -0.7074840414173997
+  ],
+  "reference": {
+    "source": "operator external phone inclinometer",
+    "roll_deg": -9,
+    "pitch_deg": -10,
+    "expected_body_specific_force_m_s2": [
+      1.7029069015174019,
+      -1.5107916501595446,
+      9.538763069553232
+    ]
+  },
+  "source_start_watermark": 308129,
+  "seq_start": 308130,
+  "seq_end": 308229,
+  "window_selection": "First 100-sample nonoverlapping window after the watermark accepted by statistics_for",
+  "previous_window_quality_failures": [],
+  "statistics": {
+    "n": 100,
+    "mean": {
+      "acceleration_m_s2": [
+        9.4710786953125,
+        1.0925460435791015,
+        -0.05003881469726562
+      ],
+      "angular_velocity_rad_s": [
+        0.06666066911835843,
+        0.05379977419272521,
+        0.0022689280275926286
+      ]
+    },
+    "std": {
+      "acceleration_m_s2": [
+        0.021108620815341966,
+        0.013236875547593962,
+        0.02087077908884714
+      ],
+      "angular_velocity_rad_s": [
+        0.0015023669412122427,
+        0.0015953712146150824,
+        0.0015244848273149915
+      ]
+    },
+    "temperature_c": 33.141796875,
+    "temperature_range_c": [
+      33.09765625,
+      33.171875
+    ],
+    "duration_s": 4.828685707994737
+  },
+  "mean_body_acceleration_m_s2": [
+    0.27645026891108837,
+    -0.549967033727101,
+    9.798962976395815
+  ],
+  "estimated_roll_pitch_deg": [
+    -3.212356843398033,
+    -1.6134732462255523
+  ],
+  "verification": {
+    "mean_gravity_error_m_s2": 0.011627033275418697,
+    "gravity_direction_error_deg": 10.169877863953856,
+    "mean_gyro_norm_rad_s": 0.0012118535962214359,
+    "passed": false,
+    "scope": "independent static reference checks acceleration scale, mount direction, and gyro bias; not gyro scale, dynamic attitude, world heading, or residual temperature compensation"
+  },
+  "applied_to_live_profile": false,
+  "samples": [
+    {
+      "seq": 308130,
+      "host_time": 763023.823819541,
+      "wall_time": 1795769886.098752,
+      "temperature_c": 33.171875,
+      "timestamp_count": 1244889,
+      "raw_acceleration": [
+        3951,
+        457,
+        -24
+      ],
+      "raw_angular_velocity": [
+        62,
+        50,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.459490759277344,
+        1.0941501586914062,
+        -0.05746083984375
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.0545415391248228,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308131,
+      "host_time": 763023.962818374,
+      "wall_time": 1795769886.237752,
+      "temperature_c": 33.15234375,
+      "timestamp_count": 1244896,
+      "raw_acceleration": [
+        3952,
+        461,
+        -19
+      ],
+      "raw_angular_velocity": [
+        62,
+        52,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.4618849609375,
+        1.1037269653320312,
+        -0.04548983154296875
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.05672320068981571,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308132,
+      "host_time": 763024.106645541,
+      "wall_time": 1795769886.381581,
+      "temperature_c": 33.16015625,
+      "timestamp_count": 1244916,
+      "raw_acceleration": [
+        3960,
+        455,
+        -18
+      ],
+      "raw_angular_velocity": [
+        62,
+        48,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.481038574218749,
+        1.0893617553710937,
+        -0.0430956298828125
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.05235987755982989,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308133,
+      "host_time": 763024.195694582,
+      "wall_time": 1795769886.470631,
+      "temperature_c": 33.140625,
+      "timestamp_count": 1244927,
+      "raw_acceleration": [
+        3961,
+        464,
+        -22
+      ],
+      "raw_angular_velocity": [
+        60,
+        50,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.483432775878907,
+        1.1109095703125,
+        -0.0526724365234375
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.0545415391248228,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308134,
+      "host_time": 763024.217410707,
+      "wall_time": 1795769886.492346,
+      "temperature_c": 33.140625,
+      "timestamp_count": 1244936,
+      "raw_acceleration": [
+        3965,
+        455,
+        -20
+      ],
+      "raw_angular_velocity": [
+        58,
+        48,
+        0
+      ],
+      "acceleration_m_s2": [
+        9.49300958251953,
+        1.0893617553710937,
+        -0.047884033203124995
+      ],
+      "angular_velocity_rad_s": [
+        0.06326818538479445,
+        0.05235987755982989,
+        0.0
+      ]
+    },
+    {
+      "seq": 308135,
+      "host_time": 763024.266789416,
+      "wall_time": 1795769886.541725,
+      "temperature_c": 33.1640625,
+      "timestamp_count": 1244940,
+      "raw_acceleration": [
+        3954,
+        455,
+        -40
+      ],
+      "raw_angular_velocity": [
+        61,
+        49,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.466673364257812,
+        1.0893617553710937,
+        -0.09576806640624999
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05345070834232634,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308136,
+      "host_time": 763024.300986707,
+      "wall_time": 1795769886.575923,
+      "temperature_c": 33.1640625,
+      "timestamp_count": 1244945,
+      "raw_acceleration": [
+        3930,
+        470,
+        -26
+      ],
+      "raw_angular_velocity": [
+        60,
+        48,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.409212524414063,
+        1.1252747802734375,
+        -0.062249243164062495
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05235987755982989,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308137,
+      "host_time": 763024.340366707,
+      "wall_time": 1795769886.6153028,
+      "temperature_c": 33.1640625,
+      "timestamp_count": 1244949,
+      "raw_acceleration": [
+        3920,
+        440,
+        -21
+      ],
+      "raw_angular_velocity": [
+        62,
+        51,
+        -2
+      ],
+      "acceleration_m_s2": [
+        9.3852705078125,
+        1.0534487304687499,
+        -0.05027823486328125
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.055632369907319255,
+        -0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308138,
+      "host_time": 763024.490002832,
+      "wall_time": 1795769886.76494,
+      "temperature_c": 33.1640625,
+      "timestamp_count": 1244953,
+      "raw_acceleration": [
+        3958,
+        442,
+        -8
+      ],
+      "raw_angular_velocity": [
+        56,
+        51,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.476250170898437,
+        1.0582371337890624,
+        -0.01915361328125
+      ],
+      "angular_velocity_rad_s": [
+        0.061086523819801536,
+        0.055632369907319255,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308139,
+      "host_time": 763024.522694499,
+      "wall_time": 1795769886.797631,
+      "temperature_c": 33.171875,
+      "timestamp_count": 1244969,
+      "raw_acceleration": [
+        3954,
+        478,
+        -21
+      ],
+      "raw_angular_velocity": [
+        63,
+        48,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.466673364257812,
+        1.1444283935546875,
+        -0.05027823486328125
+      ],
+      "angular_velocity_rad_s": [
+        0.06872233929727672,
+        0.05235987755982989,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308140,
+      "host_time": 763024.667826207,
+      "wall_time": 1795769886.942765,
+      "temperature_c": 33.1484375,
+      "timestamp_count": 1244973,
+      "raw_acceleration": [
+        3964,
+        448,
+        -10
+      ],
+      "raw_angular_velocity": [
+        61,
+        49,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.490615380859374,
+        1.0726023437499999,
+        -0.023942016601562498
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05345070834232634,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308141,
+      "host_time": 763024.767216791,
+      "wall_time": 1795769887.042156,
+      "temperature_c": 33.15234375,
+      "timestamp_count": 1244993,
+      "raw_acceleration": [
+        3966,
+        469,
+        -16
+      ],
+      "raw_angular_velocity": [
+        60,
+        49,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.495403784179686,
+        1.1228805786132812,
+        -0.0383072265625
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05345070834232634,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308142,
+      "host_time": 763024.790926791,
+      "wall_time": 1795769887.065866,
+      "temperature_c": 33.15234375,
+      "timestamp_count": 1245000,
+      "raw_acceleration": [
+        3961,
+        452,
+        -24
+      ],
+      "raw_angular_velocity": [
+        60,
+        51,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.483432775878907,
+        1.0821791503906248,
+        -0.05746083984375
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.055632369907319255,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308143,
+      "host_time": 763024.811025791,
+      "wall_time": 1795769887.0859652,
+      "temperature_c": 33.15234375,
+      "timestamp_count": 1245002,
+      "raw_acceleration": [
+        3961,
+        453,
+        -18
+      ],
+      "raw_angular_velocity": [
+        61,
+        48,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.483432775878907,
+        1.0845733520507812,
+        -0.0430956298828125
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05235987755982989,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308144,
+      "host_time": 763024.835104207,
+      "wall_time": 1795769887.1100428,
+      "temperature_c": 33.12109375,
+      "timestamp_count": 1245005,
+      "raw_acceleration": [
+        3953,
+        456,
+        -29
+      ],
+      "raw_angular_velocity": [
+        62,
+        49,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.464279162597656,
+        1.0917559570312498,
+        -0.06943184814453125
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.05345070834232634,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308145,
+      "host_time": 763024.878088374,
+      "wall_time": 1795769887.153028,
+      "temperature_c": 33.12109375,
+      "timestamp_count": 1245009,
+      "raw_acceleration": [
+        3956,
+        461,
+        -22
+      ],
+      "raw_angular_velocity": [
+        61,
+        51,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.471461767578125,
+        1.1037269653320312,
+        -0.0526724365234375
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.055632369907319255,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308146,
+      "host_time": 763024.991798957,
+      "wall_time": 1795769887.266739,
+      "temperature_c": 33.12109375,
+      "timestamp_count": 1245013,
+      "raw_acceleration": [
+        3958,
+        454,
+        -20
+      ],
+      "raw_angular_velocity": [
+        60,
+        48,
+        5
+      ],
+      "acceleration_m_s2": [
+        9.476250170898437,
+        1.0869675537109373,
+        -0.047884033203124995
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05235987755982989,
+        0.00545415391248228
+      ]
+    },
+    {
+      "seq": 308147,
+      "host_time": 763025.028913749,
+      "wall_time": 1795769887.303854,
+      "temperature_c": 33.14453125,
+      "timestamp_count": 1245027,
+      "raw_acceleration": [
+        3964,
+        455,
+        -20
+      ],
+      "raw_angular_velocity": [
+        62,
+        49,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.490615380859374,
+        1.0893617553710937,
+        -0.047884033203124995
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.05345070834232634,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308148,
+      "host_time": 763025.047969916,
+      "wall_time": 1795769887.32291,
+      "temperature_c": 33.14453125,
+      "timestamp_count": 1245029,
+      "raw_acceleration": [
+        3954,
+        456,
+        -22
+      ],
+      "raw_angular_velocity": [
+        61,
+        48,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.466673364257812,
+        1.0917559570312498,
+        -0.0526724365234375
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05235987755982989,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308149,
+      "host_time": 763025.077176874,
+      "wall_time": 1795769887.352118,
+      "temperature_c": 33.14453125,
+      "timestamp_count": 1245031,
+      "raw_acceleration": [
+        3951,
+        459,
+        -21
+      ],
+      "raw_angular_velocity": [
+        61,
+        49,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.459490759277344,
+        1.0989385620117187,
+        -0.05027823486328125
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05345070834232634,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308150,
+      "host_time": 763025.137436957,
+      "wall_time": 1795769887.4123788,
+      "temperature_c": 33.15234375,
+      "timestamp_count": 1245038,
+      "raw_acceleration": [
+        3950,
+        450,
+        -24
+      ],
+      "raw_angular_velocity": [
+        60,
+        49,
+        4
+      ],
+      "acceleration_m_s2": [
+        9.457096557617186,
+        1.0773907470703123,
+        -0.05746083984375
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05345070834232634,
+        0.004363323129985824
+      ]
+    },
+    {
+      "seq": 308151,
+      "host_time": 763025.188081249,
+      "wall_time": 1795769887.4630232,
+      "temperature_c": 33.15234375,
+      "timestamp_count": 1245042,
+      "raw_acceleration": [
+        3962,
+        450,
+        -25
+      ],
+      "raw_angular_velocity": [
+        62,
+        48,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.485826977539062,
+        1.0773907470703123,
+        -0.05985504150390625
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.05235987755982989,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308152,
+      "host_time": 763025.215203791,
+      "wall_time": 1795769887.490145,
+      "temperature_c": 33.15234375,
+      "timestamp_count": 1245047,
+      "raw_acceleration": [
+        3952,
+        457,
+        -21
+      ],
+      "raw_angular_velocity": [
+        62,
+        49,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.4618849609375,
+        1.0941501586914062,
+        -0.05027823486328125
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.05345070834232634,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308153,
+      "host_time": 763025.237304124,
+      "wall_time": 1795769887.5122461,
+      "temperature_c": 33.15234375,
+      "timestamp_count": 1245049,
+      "raw_acceleration": [
+        3958,
+        461,
+        -17
+      ],
+      "raw_angular_velocity": [
+        61,
+        49,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.476250170898437,
+        1.1037269653320312,
+        -0.040701428222656245
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05345070834232634,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308154,
+      "host_time": 763025.282821791,
+      "wall_time": 1795769887.557764,
+      "temperature_c": 33.140625,
+      "timestamp_count": 1245053,
+      "raw_acceleration": [
+        3908,
+        442,
+        -34
+      ],
+      "raw_angular_velocity": [
+        63,
+        50,
+        0
+      ],
+      "acceleration_m_s2": [
+        9.356540087890625,
+        1.0582371337890624,
+        -0.08140285644531249
+      ],
+      "angular_velocity_rad_s": [
+        0.06872233929727672,
+        0.0545415391248228,
+        0.0
+      ]
+    },
+    {
+      "seq": 308155,
+      "host_time": 763025.344890874,
+      "wall_time": 1795769887.6198342,
+      "temperature_c": 33.140625,
+      "timestamp_count": 1245058,
+      "raw_acceleration": [
+        3958,
+        452,
+        -81
+      ],
+      "raw_angular_velocity": [
+        66,
+        46,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.476250170898437,
+        1.0821791503906248,
+        -0.19393033447265623
+      ],
+      "angular_velocity_rad_s": [
+        0.0719948316447661,
+        0.050178215994836975,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308156,
+      "host_time": 763025.390380249,
+      "wall_time": 1795769887.665323,
+      "temperature_c": 33.140625,
+      "timestamp_count": 1245065,
+      "raw_acceleration": [
+        3977,
+        448,
+        22
+      ],
+      "raw_angular_velocity": [
+        60,
+        50,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.521740002441407,
+        1.0726023437499999,
+        0.0526724365234375
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.0545415391248228,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308157,
+      "host_time": 763025.418697457,
+      "wall_time": 1795769887.69364,
+      "temperature_c": 33.15625,
+      "timestamp_count": 1245069,
+      "raw_acceleration": [
+        3983,
+        461,
+        -29
+      ],
+      "raw_angular_velocity": [
+        61,
+        47,
+        -1
+      ],
+      "acceleration_m_s2": [
+        9.536105212402344,
+        1.1037269653320312,
+        -0.06943184814453125
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05126904677733343,
+        -0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308158,
+      "host_time": 763025.506417499,
+      "wall_time": 1795769887.7813609,
+      "temperature_c": 33.15625,
+      "timestamp_count": 1245073,
+      "raw_acceleration": [
+        3934,
+        474,
+        -8
+      ],
+      "raw_angular_velocity": [
+        61,
+        57,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.418789331054686,
+        1.1348515869140625,
+        -0.01915361328125
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.06217735460229799,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308159,
+      "host_time": 763025.534832666,
+      "wall_time": 1795769887.809776,
+      "temperature_c": 33.15625,
+      "timestamp_count": 1245082,
+      "raw_acceleration": [
+        3953,
+        450,
+        -21
+      ],
+      "raw_angular_velocity": [
+        67,
+        53,
+        5
+      ],
+      "acceleration_m_s2": [
+        9.464279162597656,
+        1.0773907470703123,
+        -0.05027823486328125
+      ],
+      "angular_velocity_rad_s": [
+        0.07308566242726255,
+        0.05781403147231216,
+        0.00545415391248228
+      ]
+    },
+    {
+      "seq": 308160,
+      "host_time": 763025.589625749,
+      "wall_time": 1795769887.8645709,
+      "temperature_c": 33.1484375,
+      "timestamp_count": 1245087,
+      "raw_acceleration": [
+        3955,
+        457,
+        -29
+      ],
+      "raw_angular_velocity": [
+        61,
+        50,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.469067565917967,
+        1.0941501586914062,
+        -0.06943184814453125
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.0545415391248228,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308161,
+      "host_time": 763025.642757666,
+      "wall_time": 1795769887.917702,
+      "temperature_c": 33.1484375,
+      "timestamp_count": 1245093,
+      "raw_acceleration": [
+        3960,
+        450,
+        -13
+      ],
+      "raw_angular_velocity": [
+        61,
+        52,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.481038574218749,
+        1.0773907470703123,
+        -0.031124621582031248
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05672320068981571,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308162,
+      "host_time": 763025.763580666,
+      "wall_time": 1795769888.038526,
+      "temperature_c": 33.1484375,
+      "timestamp_count": 1245098,
+      "raw_acceleration": [
+        3956,
+        458,
+        -26
+      ],
+      "raw_angular_velocity": [
+        61,
+        51,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.471461767578125,
+        1.0965443603515623,
+        -0.062249243164062495
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.055632369907319255,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308163,
+      "host_time": 763025.792236707,
+      "wall_time": 1795769888.067183,
+      "temperature_c": 33.1640625,
+      "timestamp_count": 1245111,
+      "raw_acceleration": [
+        3954,
+        457,
+        -18
+      ],
+      "raw_angular_velocity": [
+        62,
+        49,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.466673364257812,
+        1.0941501586914062,
+        -0.0430956298828125
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.05345070834232634,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308164,
+      "host_time": 763025.831920624,
+      "wall_time": 1795769888.1068668,
+      "temperature_c": 33.1640625,
+      "timestamp_count": 1245113,
+      "raw_acceleration": [
+        3953,
+        460,
+        -18
+      ],
+      "raw_angular_velocity": [
+        62,
+        50,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.464279162597656,
+        1.1013327636718748,
+        -0.0430956298828125
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.0545415391248228,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308165,
+      "host_time": 763025.882969832,
+      "wall_time": 1795769888.1579158,
+      "temperature_c": 33.171875,
+      "timestamp_count": 1245120,
+      "raw_acceleration": [
+        3964,
+        452,
+        -21
+      ],
+      "raw_angular_velocity": [
+        64,
+        49,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.490615380859374,
+        1.0821791503906248,
+        -0.05027823486328125
+      ],
+      "angular_velocity_rad_s": [
+        0.06981317007977318,
+        0.05345070834232634,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308166,
+      "host_time": 763025.928593207,
+      "wall_time": 1795769888.203541,
+      "temperature_c": 33.171875,
+      "timestamp_count": 1245125,
+      "raw_acceleration": [
+        3954,
+        455,
+        -18
+      ],
+      "raw_angular_velocity": [
+        61,
+        51,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.466673364257812,
+        1.0893617553710937,
+        -0.0430956298828125
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.055632369907319255,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308167,
+      "host_time": 763026.035321582,
+      "wall_time": 1795769888.3102689,
+      "temperature_c": 33.171875,
+      "timestamp_count": 1245129,
+      "raw_acceleration": [
+        3950,
+        452,
+        -28
+      ],
+      "raw_angular_velocity": [
+        61,
+        50,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.457096557617186,
+        1.0821791503906248,
+        -0.06703764648437499
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.0545415391248228,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308168,
+      "host_time": 763026.052946582,
+      "wall_time": 1795769888.327894,
+      "temperature_c": 33.15234375,
+      "timestamp_count": 1245140,
+      "raw_acceleration": [
+        3955,
+        463,
+        -18
+      ],
+      "raw_angular_velocity": [
+        60,
+        49,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.469067565917967,
+        1.1085153686523437,
+        -0.0430956298828125
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05345070834232634,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308169,
+      "host_time": 763026.092027957,
+      "wall_time": 1795769888.366976,
+      "temperature_c": 33.15234375,
+      "timestamp_count": 1245145,
+      "raw_acceleration": [
+        3951,
+        459,
+        -21
+      ],
+      "raw_angular_velocity": [
+        61,
+        50,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.459490759277344,
+        1.0989385620117187,
+        -0.05027823486328125
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.0545415391248228,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308170,
+      "host_time": 763026.131590249,
+      "wall_time": 1795769888.406538,
+      "temperature_c": 33.15234375,
+      "timestamp_count": 1245147,
+      "raw_acceleration": [
+        3960,
+        458,
+        -27
+      ],
+      "raw_angular_velocity": [
+        61,
+        49,
+        6
+      ],
+      "acceleration_m_s2": [
+        9.481038574218749,
+        1.0965443603515623,
+        -0.06464344482421874
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05345070834232634,
+        0.006544984694978736
+      ]
+    },
+    {
+      "seq": 308171,
+      "host_time": 763026.207199332,
+      "wall_time": 1795769888.4821482,
+      "temperature_c": 33.14453125,
+      "timestamp_count": 1245151,
+      "raw_acceleration": [
+        3964,
+        451,
+        -22
+      ],
+      "raw_angular_velocity": [
+        64,
+        48,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.490615380859374,
+        1.0797849487304687,
+        -0.0526724365234375
+      ],
+      "angular_velocity_rad_s": [
+        0.06981317007977318,
+        0.05235987755982989,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308172,
+      "host_time": 763026.232342291,
+      "wall_time": 1795769888.5072908,
+      "temperature_c": 33.14453125,
+      "timestamp_count": 1245160,
+      "raw_acceleration": [
+        3963,
+        457,
+        -24
+      ],
+      "raw_angular_velocity": [
+        62,
+        50,
+        4
+      ],
+      "acceleration_m_s2": [
+        9.488221179199218,
+        1.0941501586914062,
+        -0.05746083984375
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.0545415391248228,
+        0.004363323129985824
+      ]
+    },
+    {
+      "seq": 308173,
+      "host_time": 763026.256370874,
+      "wall_time": 1795769888.53132,
+      "temperature_c": 33.14453125,
+      "timestamp_count": 1245162,
+      "raw_acceleration": [
+        3959,
+        451,
+        -20
+      ],
+      "raw_angular_velocity": [
+        61,
+        51,
+        0
+      ],
+      "acceleration_m_s2": [
+        9.478644372558593,
+        1.0797849487304687,
+        -0.047884033203124995
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.055632369907319255,
+        0.0
+      ]
+    },
+    {
+      "seq": 308174,
+      "host_time": 763026.291743874,
+      "wall_time": 1795769888.566693,
+      "temperature_c": 33.1640625,
+      "timestamp_count": 1245167,
+      "raw_acceleration": [
+        3959,
+        458,
+        -21
+      ],
+      "raw_angular_velocity": [
+        61,
+        50,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.478644372558593,
+        1.0965443603515623,
+        -0.05027823486328125
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.0545415391248228,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308175,
+      "host_time": 763026.336865374,
+      "wall_time": 1795769888.611815,
+      "temperature_c": 33.1640625,
+      "timestamp_count": 1245171,
+      "raw_acceleration": [
+        3948,
+        457,
+        -21
+      ],
+      "raw_angular_velocity": [
+        60,
+        49,
+        0
+      ],
+      "acceleration_m_s2": [
+        9.452308154296874,
+        1.0941501586914062,
+        -0.05027823486328125
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05345070834232634,
+        0.0
+      ]
+    },
+    {
+      "seq": 308176,
+      "host_time": 763026.372279957,
+      "wall_time": 1795769888.64723,
+      "temperature_c": 33.1640625,
+      "timestamp_count": 1245176,
+      "raw_acceleration": [
+        3961,
+        453,
+        -20
+      ],
+      "raw_angular_velocity": [
+        61,
+        50,
+        5
+      ],
+      "acceleration_m_s2": [
+        9.483432775878907,
+        1.0845733520507812,
+        -0.047884033203124995
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.0545415391248228,
+        0.00545415391248228
+      ]
+    },
+    {
+      "seq": 308177,
+      "host_time": 763026.411678332,
+      "wall_time": 1795769888.686628,
+      "temperature_c": 33.14453125,
+      "timestamp_count": 1245180,
+      "raw_acceleration": [
+        3956,
+        454,
+        -19
+      ],
+      "raw_angular_velocity": [
+        63,
+        49,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.471461767578125,
+        1.0869675537109373,
+        -0.04548983154296875
+      ],
+      "angular_velocity_rad_s": [
+        0.06872233929727672,
+        0.05345070834232634,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308178,
+      "host_time": 763026.430603499,
+      "wall_time": 1795769888.7055528,
+      "temperature_c": 33.14453125,
+      "timestamp_count": 1245182,
+      "raw_acceleration": [
+        3950,
+        461,
+        -23
+      ],
+      "raw_angular_velocity": [
+        61,
+        49,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.457096557617186,
+        1.1037269653320312,
+        -0.055066638183593745
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05345070834232634,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308179,
+      "host_time": 763026.471700499,
+      "wall_time": 1795769888.746651,
+      "temperature_c": 33.14453125,
+      "timestamp_count": 1245186,
+      "raw_acceleration": [
+        3959,
+        452,
+        -19
+      ],
+      "raw_angular_velocity": [
+        60,
+        49,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.478644372558593,
+        1.0821791503906248,
+        -0.04548983154296875
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05345070834232634,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308180,
+      "host_time": 763026.561995041,
+      "wall_time": 1795769888.8369448,
+      "temperature_c": 33.14453125,
+      "timestamp_count": 1245189,
+      "raw_acceleration": [
+        3950,
+        452,
+        -23
+      ],
+      "raw_angular_velocity": [
+        60,
+        49,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.457096557617186,
+        1.0821791503906248,
+        -0.055066638183593745
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05345070834232634,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308181,
+      "host_time": 763026.586709749,
+      "wall_time": 1795769888.861662,
+      "temperature_c": 33.14453125,
+      "timestamp_count": 1245200,
+      "raw_acceleration": [
+        3960,
+        457,
+        -17
+      ],
+      "raw_angular_velocity": [
+        61,
+        49,
+        4
+      ],
+      "acceleration_m_s2": [
+        9.481038574218749,
+        1.0941501586914062,
+        -0.040701428222656245
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05345070834232634,
+        0.004363323129985824
+      ]
+    },
+    {
+      "seq": 308182,
+      "host_time": 763026.640091457,
+      "wall_time": 1795769888.915043,
+      "temperature_c": 33.14453125,
+      "timestamp_count": 1245206,
+      "raw_acceleration": [
+        3957,
+        453,
+        -18
+      ],
+      "raw_angular_velocity": [
+        61,
+        49,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.473855969238281,
+        1.0845733520507812,
+        -0.0430956298828125
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05345070834232634,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308183,
+      "host_time": 763026.669269916,
+      "wall_time": 1795769888.944221,
+      "temperature_c": 33.14453125,
+      "timestamp_count": 1245209,
+      "raw_acceleration": [
+        3950,
+        461,
+        -24
+      ],
+      "raw_angular_velocity": [
+        61,
+        48,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.457096557617186,
+        1.1037269653320312,
+        -0.05746083984375
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05235987755982989,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308184,
+      "host_time": 763026.689908457,
+      "wall_time": 1795769888.96486,
+      "temperature_c": 33.14453125,
+      "timestamp_count": 1245211,
+      "raw_acceleration": [
+        3957,
+        460,
+        -25
+      ],
+      "raw_angular_velocity": [
+        61,
+        48,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.473855969238281,
+        1.1013327636718748,
+        -0.05985504150390625
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05235987755982989,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308185,
+      "host_time": 763026.719249124,
+      "wall_time": 1795769888.9942012,
+      "temperature_c": 33.125,
+      "timestamp_count": 1245213,
+      "raw_acceleration": [
+        3960,
+        459,
+        -22
+      ],
+      "raw_angular_velocity": [
+        61,
+        50,
+        4
+      ],
+      "acceleration_m_s2": [
+        9.481038574218749,
+        1.0989385620117187,
+        -0.0526724365234375
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.0545415391248228,
+        0.004363323129985824
+      ]
+    },
+    {
+      "seq": 308186,
+      "host_time": 763026.752549124,
+      "wall_time": 1795769889.027501,
+      "temperature_c": 33.125,
+      "timestamp_count": 1245218,
+      "raw_acceleration": [
+        3957,
+        453,
+        -25
+      ],
+      "raw_angular_velocity": [
+        60,
+        48,
+        4
+      ],
+      "acceleration_m_s2": [
+        9.473855969238281,
+        1.0845733520507812,
+        -0.05985504150390625
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05235987755982989,
+        0.004363323129985824
+      ]
+    },
+    {
+      "seq": 308187,
+      "host_time": 763026.791123082,
+      "wall_time": 1795769889.0660748,
+      "temperature_c": 33.125,
+      "timestamp_count": 1245222,
+      "raw_acceleration": [
+        3960,
+        459,
+        -18
+      ],
+      "raw_angular_velocity": [
+        62,
+        49,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.481038574218749,
+        1.0989385620117187,
+        -0.0430956298828125
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.05345070834232634,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308188,
+      "host_time": 763026.820502374,
+      "wall_time": 1795769889.095456,
+      "temperature_c": 33.125,
+      "timestamp_count": 1245226,
+      "raw_acceleration": [
+        3953,
+        458,
+        -20
+      ],
+      "raw_angular_velocity": [
+        60,
+        49,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.464279162597656,
+        1.0965443603515623,
+        -0.047884033203124995
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05345070834232634,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308189,
+      "host_time": 763026.874237332,
+      "wall_time": 1795769889.149191,
+      "temperature_c": 33.12890625,
+      "timestamp_count": 1245231,
+      "raw_acceleration": [
+        3967,
+        456,
+        -22
+      ],
+      "raw_angular_velocity": [
+        62,
+        48,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.497797985839844,
+        1.0917559570312498,
+        -0.0526724365234375
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.05235987755982989,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308190,
+      "host_time": 763026.889180624,
+      "wall_time": 1795769889.164135,
+      "temperature_c": 33.12890625,
+      "timestamp_count": 1245233,
+      "raw_acceleration": [
+        3960,
+        458,
+        -21
+      ],
+      "raw_angular_velocity": [
+        60,
+        48,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.481038574218749,
+        1.0965443603515623,
+        -0.05027823486328125
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05235987755982989,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308191,
+      "host_time": 763026.935700416,
+      "wall_time": 1795769889.210654,
+      "temperature_c": 33.12890625,
+      "timestamp_count": 1245238,
+      "raw_acceleration": [
+        3956,
+        461,
+        -18
+      ],
+      "raw_angular_velocity": [
+        62,
+        49,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.471461767578125,
+        1.1037269653320312,
+        -0.0430956298828125
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.05345070834232634,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308192,
+      "host_time": 763026.969306291,
+      "wall_time": 1795769889.24426,
+      "temperature_c": 33.12890625,
+      "timestamp_count": 1245242,
+      "raw_acceleration": [
+        3956,
+        455,
+        -18
+      ],
+      "raw_angular_velocity": [
+        60,
+        49,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.471461767578125,
+        1.0893617553710937,
+        -0.0430956298828125
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05345070834232634,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308193,
+      "host_time": 763026.998536041,
+      "wall_time": 1795769889.27349,
+      "temperature_c": 33.1171875,
+      "timestamp_count": 1245246,
+      "raw_acceleration": [
+        3957,
+        453,
+        -18
+      ],
+      "raw_angular_velocity": [
+        60,
+        47,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.473855969238281,
+        1.0845733520507812,
+        -0.0430956298828125
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05126904677733343,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308194,
+      "host_time": 763027.156215374,
+      "wall_time": 1795769889.43117,
+      "temperature_c": 33.125,
+      "timestamp_count": 1245260,
+      "raw_acceleration": [
+        3954,
+        451,
+        -21
+      ],
+      "raw_angular_velocity": [
+        61,
+        50,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.466673364257812,
+        1.0797849487304687,
+        -0.05027823486328125
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.0545415391248228,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308195,
+      "host_time": 763027.182907457,
+      "wall_time": 1795769889.457862,
+      "temperature_c": 33.125,
+      "timestamp_count": 1245266,
+      "raw_acceleration": [
+        3957,
+        461,
+        -18
+      ],
+      "raw_angular_velocity": [
+        62,
+        48,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.473855969238281,
+        1.1037269653320312,
+        -0.0430956298828125
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.05235987755982989,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308196,
+      "host_time": 763027.208180541,
+      "wall_time": 1795769889.483136,
+      "temperature_c": 33.125,
+      "timestamp_count": 1245269,
+      "raw_acceleration": [
+        3953,
+        455,
+        -22
+      ],
+      "raw_angular_velocity": [
+        61,
+        49,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.464279162597656,
+        1.0893617553710937,
+        -0.0526724365234375
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05345070834232634,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308197,
+      "host_time": 763027.231226499,
+      "wall_time": 1795769889.506182,
+      "temperature_c": 33.125,
+      "timestamp_count": 1245271,
+      "raw_acceleration": [
+        3953,
+        461,
+        -22
+      ],
+      "raw_angular_velocity": [
+        60,
+        50,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.464279162597656,
+        1.1037269653320312,
+        -0.0526724365234375
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.0545415391248228,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308198,
+      "host_time": 763027.251359666,
+      "wall_time": 1795769889.526315,
+      "temperature_c": 33.125,
+      "timestamp_count": 1245273,
+      "raw_acceleration": [
+        3957,
+        453,
+        -22
+      ],
+      "raw_angular_velocity": [
+        60,
+        49,
+        0
+      ],
+      "acceleration_m_s2": [
+        9.473855969238281,
+        1.0845733520507812,
+        -0.0526724365234375
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05345070834232634,
+        0.0
+      ]
+    },
+    {
+      "seq": 308199,
+      "host_time": 763027.268410916,
+      "wall_time": 1795769889.543366,
+      "temperature_c": 33.13671875,
+      "timestamp_count": 1245276,
+      "raw_acceleration": [
+        3954,
+        461,
+        -16
+      ],
+      "raw_angular_velocity": [
+        61,
+        50,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.466673364257812,
+        1.1037269653320312,
+        -0.0383072265625
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.0545415391248228,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308200,
+      "host_time": 763027.315362041,
+      "wall_time": 1795769889.590318,
+      "temperature_c": 33.13671875,
+      "timestamp_count": 1245280,
+      "raw_acceleration": [
+        3959,
+        459,
+        -19
+      ],
+      "raw_angular_velocity": [
+        62,
+        48,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.478644372558593,
+        1.0989385620117187,
+        -0.04548983154296875
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.05235987755982989,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308201,
+      "host_time": 763027.365533041,
+      "wall_time": 1795769889.6404889,
+      "temperature_c": 33.13671875,
+      "timestamp_count": 1245286,
+      "raw_acceleration": [
+        3957,
+        457,
+        -20
+      ],
+      "raw_angular_velocity": [
+        62,
+        47,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.473855969238281,
+        1.0941501586914062,
+        -0.047884033203124995
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.05126904677733343,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308202,
+      "host_time": 763027.394512707,
+      "wall_time": 1795769889.6694689,
+      "temperature_c": 33.13671875,
+      "timestamp_count": 1245289,
+      "raw_acceleration": [
+        3951,
+        456,
+        -23
+      ],
+      "raw_angular_velocity": [
+        61,
+        48,
+        0
+      ],
+      "acceleration_m_s2": [
+        9.459490759277344,
+        1.0917559570312498,
+        -0.055066638183593745
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05235987755982989,
+        0.0
+      ]
+    },
+    {
+      "seq": 308203,
+      "host_time": 763027.433034749,
+      "wall_time": 1795769889.7079911,
+      "temperature_c": 33.140625,
+      "timestamp_count": 1245293,
+      "raw_acceleration": [
+        3959,
+        463,
+        -19
+      ],
+      "raw_angular_velocity": [
+        61,
+        49,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.478644372558593,
+        1.1085153686523437,
+        -0.04548983154296875
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05345070834232634,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308204,
+      "host_time": 763027.494286082,
+      "wall_time": 1795769889.769244,
+      "temperature_c": 33.140625,
+      "timestamp_count": 1245300,
+      "raw_acceleration": [
+        3960,
+        455,
+        -25
+      ],
+      "raw_angular_velocity": [
+        60,
+        50,
+        4
+      ],
+      "acceleration_m_s2": [
+        9.481038574218749,
+        1.0893617553710937,
+        -0.05985504150390625
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.0545415391248228,
+        0.004363323129985824
+      ]
+    },
+    {
+      "seq": 308205,
+      "host_time": 763027.511973374,
+      "wall_time": 1795769889.7869298,
+      "temperature_c": 33.140625,
+      "timestamp_count": 1245302,
+      "raw_acceleration": [
+        3958,
+        458,
+        -24
+      ],
+      "raw_angular_velocity": [
+        62,
+        49,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.476250170898437,
+        1.0965443603515623,
+        -0.05746083984375
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.05345070834232634,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308206,
+      "host_time": 763027.604179457,
+      "wall_time": 1795769889.879137,
+      "temperature_c": 33.140625,
+      "timestamp_count": 1245306,
+      "raw_acceleration": [
+        3953,
+        457,
+        -20
+      ],
+      "raw_angular_velocity": [
+        61,
+        52,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.464279162597656,
+        1.0941501586914062,
+        -0.047884033203124995
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05672320068981571,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308207,
+      "host_time": 763027.627441041,
+      "wall_time": 1795769889.902399,
+      "temperature_c": 33.1171875,
+      "timestamp_count": 1245316,
+      "raw_acceleration": [
+        3956,
+        457,
+        -15
+      ],
+      "raw_angular_velocity": [
+        59,
+        48,
+        4
+      ],
+      "acceleration_m_s2": [
+        9.471461767578125,
+        1.0941501586914062,
+        -0.03591302490234375
+      ],
+      "angular_velocity_rad_s": [
+        0.06435901616729091,
+        0.05235987755982989,
+        0.004363323129985824
+      ]
+    },
+    {
+      "seq": 308208,
+      "host_time": 763027.652990624,
+      "wall_time": 1795769889.927949,
+      "temperature_c": 33.1171875,
+      "timestamp_count": 1245318,
+      "raw_acceleration": [
+        3959,
+        459,
+        -22
+      ],
+      "raw_angular_velocity": [
+        61,
+        49,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.478644372558593,
+        1.0989385620117187,
+        -0.0526724365234375
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05345070834232634,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308209,
+      "host_time": 763027.675088082,
+      "wall_time": 1795769889.950046,
+      "temperature_c": 33.1171875,
+      "timestamp_count": 1245320,
+      "raw_acceleration": [
+        3957,
+        454,
+        -23
+      ],
+      "raw_angular_velocity": [
+        61,
+        51,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.473855969238281,
+        1.0869675537109373,
+        -0.055066638183593745
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.055632369907319255,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308210,
+      "host_time": 763027.724546374,
+      "wall_time": 1795769889.9995048,
+      "temperature_c": 33.12890625,
+      "timestamp_count": 1245326,
+      "raw_acceleration": [
+        3959,
+        457,
+        -21
+      ],
+      "raw_angular_velocity": [
+        61,
+        50,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.478644372558593,
+        1.0941501586914062,
+        -0.05027823486328125
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.0545415391248228,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308211,
+      "host_time": 763027.792458624,
+      "wall_time": 1795769890.067418,
+      "temperature_c": 33.12890625,
+      "timestamp_count": 1245333,
+      "raw_acceleration": [
+        3952,
+        459,
+        -16
+      ],
+      "raw_angular_velocity": [
+        61,
+        49,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.4618849609375,
+        1.0989385620117187,
+        -0.0383072265625
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05345070834232634,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308212,
+      "host_time": 763027.818564457,
+      "wall_time": 1795769890.093524,
+      "temperature_c": 33.12890625,
+      "timestamp_count": 1245336,
+      "raw_acceleration": [
+        3961,
+        456,
+        -22
+      ],
+      "raw_angular_velocity": [
+        63,
+        49,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.483432775878907,
+        1.0917559570312498,
+        -0.0526724365234375
+      ],
+      "angular_velocity_rad_s": [
+        0.06872233929727672,
+        0.05345070834232634,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308213,
+      "host_time": 763027.856084291,
+      "wall_time": 1795769890.131045,
+      "temperature_c": 33.1484375,
+      "timestamp_count": 1245340,
+      "raw_acceleration": [
+        3950,
+        454,
+        -27
+      ],
+      "raw_angular_velocity": [
+        63,
+        50,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.457096557617186,
+        1.0869675537109373,
+        -0.06464344482421874
+      ],
+      "angular_velocity_rad_s": [
+        0.06872233929727672,
+        0.0545415391248228,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308214,
+      "host_time": 763027.900500374,
+      "wall_time": 1795769890.175461,
+      "temperature_c": 33.1484375,
+      "timestamp_count": 1245346,
+      "raw_acceleration": [
+        3959,
+        454,
+        -13
+      ],
+      "raw_angular_velocity": [
+        61,
+        47,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.478644372558593,
+        1.0869675537109373,
+        -0.031124621582031248
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05126904677733343,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308215,
+      "host_time": 763027.942838957,
+      "wall_time": 1795769890.217799,
+      "temperature_c": 33.1484375,
+      "timestamp_count": 1245349,
+      "raw_acceleration": [
+        3949,
+        456,
+        -19
+      ],
+      "raw_angular_velocity": [
+        61,
+        48,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.45470235595703,
+        1.0917559570312498,
+        -0.04548983154296875
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05235987755982989,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308216,
+      "host_time": 763027.995283249,
+      "wall_time": 1795769890.2702432,
+      "temperature_c": 33.1328125,
+      "timestamp_count": 1245356,
+      "raw_acceleration": [
+        3953,
+        451,
+        -16
+      ],
+      "raw_angular_velocity": [
+        60,
+        50,
+        0
+      ],
+      "acceleration_m_s2": [
+        9.464279162597656,
+        1.0797849487304687,
+        -0.0383072265625
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.0545415391248228,
+        0.0
+      ]
+    },
+    {
+      "seq": 308217,
+      "host_time": 763028.037015666,
+      "wall_time": 1795769890.311976,
+      "temperature_c": 33.1328125,
+      "timestamp_count": 1245360,
+      "raw_acceleration": [
+        3955,
+        455,
+        -17
+      ],
+      "raw_angular_velocity": [
+        60,
+        49,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.469067565917967,
+        1.0893617553710937,
+        -0.040701428222656245
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05345070834232634,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308218,
+      "host_time": 763028.129002957,
+      "wall_time": 1795769890.4039638,
+      "temperature_c": 33.1328125,
+      "timestamp_count": 1245366,
+      "raw_acceleration": [
+        3962,
+        455,
+        -14
+      ],
+      "raw_angular_velocity": [
+        60,
+        47,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.485826977539062,
+        1.0893617553710937,
+        -0.033518823242187495
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05126904677733343,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308219,
+      "host_time": 763028.188650374,
+      "wall_time": 1795769890.4636118,
+      "temperature_c": 33.09765625,
+      "timestamp_count": 1245376,
+      "raw_acceleration": [
+        3957,
+        461,
+        -19
+      ],
+      "raw_angular_velocity": [
+        61,
+        49,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.473855969238281,
+        1.1037269653320312,
+        -0.04548983154296875
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05345070834232634,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308220,
+      "host_time": 763028.234880999,
+      "wall_time": 1795769890.5098429,
+      "temperature_c": 33.09765625,
+      "timestamp_count": 1245382,
+      "raw_acceleration": [
+        3964,
+        456,
+        -21
+      ],
+      "raw_angular_velocity": [
+        60,
+        49,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.490615380859374,
+        1.0917559570312498,
+        -0.05027823486328125
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.05345070834232634,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308221,
+      "host_time": 763028.311759666,
+      "wall_time": 1795769890.5867221,
+      "temperature_c": 33.12890625,
+      "timestamp_count": 1245391,
+      "raw_acceleration": [
+        3958,
+        451,
+        -23
+      ],
+      "raw_angular_velocity": [
+        60,
+        51,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.476250170898437,
+        1.0797849487304687,
+        -0.055066638183593745
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.055632369907319255,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308222,
+      "host_time": 763028.330489124,
+      "wall_time": 1795769890.605451,
+      "temperature_c": 33.12890625,
+      "timestamp_count": 1245393,
+      "raw_acceleration": [
+        3955,
+        456,
+        -20
+      ],
+      "raw_angular_velocity": [
+        60,
+        51,
+        5
+      ],
+      "acceleration_m_s2": [
+        9.469067565917967,
+        1.0917559570312498,
+        -0.047884033203124995
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.055632369907319255,
+        0.00545415391248228
+      ]
+    },
+    {
+      "seq": 308223,
+      "host_time": 763028.373600166,
+      "wall_time": 1795769890.648563,
+      "temperature_c": 33.12890625,
+      "timestamp_count": 1245398,
+      "raw_acceleration": [
+        3959,
+        457,
+        -23
+      ],
+      "raw_angular_velocity": [
+        62,
+        49,
+        3
+      ],
+      "acceleration_m_s2": [
+        9.478644372558593,
+        1.0941501586914062,
+        -0.055066638183593745
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.05345070834232634,
+        0.003272492347489368
+      ]
+    },
+    {
+      "seq": 308224,
+      "host_time": 763028.417141291,
+      "wall_time": 1795769890.692105,
+      "temperature_c": 33.12890625,
+      "timestamp_count": 1245402,
+      "raw_acceleration": [
+        3952,
+        453,
+        -21
+      ],
+      "raw_angular_velocity": [
+        61,
+        49,
+        5
+      ],
+      "acceleration_m_s2": [
+        9.4618849609375,
+        1.0845733520507812,
+        -0.05027823486328125
+      ],
+      "angular_velocity_rad_s": [
+        0.06654067773228381,
+        0.05345070834232634,
+        0.00545415391248228
+      ]
+    },
+    {
+      "seq": 308225,
+      "host_time": 763028.439834249,
+      "wall_time": 1795769890.714797,
+      "temperature_c": 33.13671875,
+      "timestamp_count": 1245406,
+      "raw_acceleration": [
+        3952,
+        462,
+        -23
+      ],
+      "raw_angular_velocity": [
+        59,
+        50,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.4618849609375,
+        1.1061211669921875,
+        -0.055066638183593745
+      ],
+      "angular_velocity_rad_s": [
+        0.06435901616729091,
+        0.0545415391248228,
+        0.001090830782496456
+      ]
+    },
+    {
+      "seq": 308226,
+      "host_time": 763028.463700832,
+      "wall_time": 1795769890.7386649,
+      "temperature_c": 33.13671875,
+      "timestamp_count": 1245409,
+      "raw_acceleration": [
+        3960,
+        459,
+        -16
+      ],
+      "raw_angular_velocity": [
+        62,
+        50,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.481038574218749,
+        1.0989385620117187,
+        -0.0383072265625
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.0545415391248228,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308227,
+      "host_time": 763028.512474999,
+      "wall_time": 1795769890.787439,
+      "temperature_c": 33.13671875,
+      "timestamp_count": 1245411,
+      "raw_acceleration": [
+        3953,
+        458,
+        -16
+      ],
+      "raw_angular_velocity": [
+        62,
+        50,
+        2
+      ],
+      "acceleration_m_s2": [
+        9.464279162597656,
+        1.0965443603515623,
+        -0.0383072265625
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.0545415391248228,
+        0.002181661564992912
+      ]
+    },
+    {
+      "seq": 308228,
+      "host_time": 763028.545555207,
+      "wall_time": 1795769890.820519,
+      "temperature_c": 33.13671875,
+      "timestamp_count": 1245416,
+      "raw_acceleration": [
+        3958,
+        453,
+        -18
+      ],
+      "raw_angular_velocity": [
+        62,
+        48,
+        0
+      ],
+      "acceleration_m_s2": [
+        9.476250170898437,
+        1.0845733520507812,
+        -0.0430956298828125
+      ],
+      "angular_velocity_rad_s": [
+        0.06763150851478027,
+        0.05235987755982989,
+        0.0
+      ]
+    },
+    {
+      "seq": 308229,
+      "host_time": 763028.652505249,
+      "wall_time": 1795769890.92747,
+      "temperature_c": 33.1484375,
+      "timestamp_count": 1245426,
+      "raw_acceleration": [
+        3960,
+        458,
+        -20
+      ],
+      "raw_angular_velocity": [
+        60,
+        51,
+        1
+      ],
+      "acceleration_m_s2": [
+        9.481038574218749,
+        1.0965443603515623,
+        -0.047884033203124995
+      ],
+      "angular_velocity_rad_s": [
+        0.06544984694978735,
+        0.055632369907319255,
+        0.001090830782496456
+      ]
+    }
+  ]
+}

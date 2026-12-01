@@ -1,0 +1,151 @@
+{
+  "sensor": "QMI8658A",
+  "device_label": "ax650n-qmi8658a",
+  "source_survey": "survey-d8fbbca409d44790b04776b7e26d27a3.json",
+  "session_id": "d8fbbca409d44790b04776b7e26d27a3",
+  "method": "Workbench per-heading Wahba fits and equal-weight quaternion average, using the latest confirmed measurement of each pose type; result returned regardless of residual thresholds.",
+  "convention": "body x forward, y left, z up; a_corrected=A*a_measured+c; w_corrected=w_measured-b; body=rotate(sensor_to_body_wxyz,sensor)",
+  "sensor_to_body_wxyz": [
+    0.010942595236268237,
+    -0.7057258942728053,
+    -0.036021561626993936,
+    -0.7074840414173997
+  ],
+  "sensor_to_body_matrix": [
+    [
+      -0.003662443524688713,
+      0.0663261205873262,
+      0.9977912768887407
+    ],
+    [
+      0.03535927458192685,
+      -0.9971654134148956,
+      0.06641430561362467
+    ],
+    [
+      0.9993679543633907,
+      0.03552441437850171,
+      0.0013068185016036607
+    ]
+  ],
+  "accel_matrix": [
+    [
+      0.9974066453191774,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.9908570695934364,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.999375390381012
+    ]
+  ],
+  "accel_offset": [
+    0.3257938367038825,
+    -0.16771057146036558,
+    0.30212701424402694
+  ],
+  "gyro_bias_rad_s": [
+    0.06615888695841005,
+    0.05490151328304663,
+    0.002323469566717451
+  ],
+  "units": {
+    "acceleration": "m/s2",
+    "angular_velocity": "rad/s"
+  },
+  "captures": [
+    {
+      "capture_id": "5eba6af56cf94f349af1b5e7ce99cb0f",
+      "heading_deg": 0,
+      "roll_pitch_deg": [
+        -5,
+        3
+      ],
+      "samples": 100
+    },
+    {
+      "capture_id": "fc7eb77573704b77b6c5d49a6e5377b4",
+      "heading_deg": 0,
+      "roll_pitch_deg": [
+        15,
+        0
+      ],
+      "samples": 100
+    },
+    {
+      "capture_id": "59499e7fbcf84a38a853f1243024ceb5",
+      "heading_deg": 0,
+      "roll_pitch_deg": [
+        -2,
+        23
+      ],
+      "samples": 100
+    },
+    {
+      "capture_id": "c4c63e15ea834c5c91ea496f7f88110f",
+      "heading_deg": 180,
+      "roll_pitch_deg": [
+        -4.5,
+        5
+      ],
+      "samples": 100
+    },
+    {
+      "capture_id": "b0f334b266b54eaab7cacf9b5c07d799",
+      "heading_deg": 180,
+      "roll_pitch_deg": [
+        10,
+        2
+      ],
+      "samples": 100
+    },
+    {
+      "capture_id": "e61ceda4962a43ea947606bbb4014183",
+      "heading_deg": 180,
+      "roll_pitch_deg": [
+        0,
+        28
+      ],
+      "samples": 100
+    }
+  ],
+  "quality": {
+    "per_heading": {
+      "0": {
+        "quaternion_wxyz": [
+          0.03084789816463224,
+          -0.7147299705205539,
+          -0.06601458831811748,
+          -0.6955943865125007
+        ],
+        "residual_deg": [
+          1.6336637029293573,
+          1.2033913104001694,
+          0.9682692209438261
+        ]
+      },
+      "180": {
+        "quaternion_wxyz": [
+          0.008979321178079834,
+          0.6956503567309172,
+          0.005973845559511961,
+          0.7182995657388075
+        ],
+        "residual_deg": [
+          1.4772594974169169,
+          1.150944767036681,
+          0.8303904178962369
+        ]
+      }
+    },
+    "heading_disagreement_deg": 8.930593427189306,
+    "workbench_mount_criteria_met": false,
+    "independent_validation_performed": false
+  }
+}
