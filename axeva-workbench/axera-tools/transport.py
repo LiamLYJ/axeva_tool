@@ -16,11 +16,13 @@ from math3d import conj, rotate, rpy
 
 
 class Worker:
-    def __init__(self, config):
+    def __init__(self, config, *, servo_calibration=False):
+        self.servo_calibration = servo_calibration
         self.config, self.process, self.lock = config, None, threading.RLock()
 
     def open(self):
         path = Path(__file__).with_name('worker.py')
+        flags = ['--servo-calibration'] if self.servo_calibration else []
         if self.config['mode'] == 'ssh':
             host = self.config['host']
             if isinstance(host, str):
@@ -33,11 +35,11 @@ class Worker:
             command = [ssh, '-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8',
                        '-o', 'ServerAliveInterval=5', '-o', 'ServerAliveCountMax=2',
                        '--', host, shlex.join(['python3', '-X', 'utf8', '-u',
-                                               '-c', path.read_text(encoding='utf-8')])]
+                                               '-c', path.read_text(encoding='utf-8'), *flags])]
         else:
             if not sys.platform.startswith('linux'):
                 raise ValueError('本机 i2c-dev 需要 Linux；电脑可使用 SSH 连接 AX')
-            command = [sys.executable, '-u', str(path)]
+            command = [sys.executable, '-u', str(path), *flags]
         process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                    stderr=subprocess.PIPE)
         self.process = process

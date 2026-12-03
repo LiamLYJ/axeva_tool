@@ -113,6 +113,25 @@ FLOW = r"""
     if (state.job.state !== 'done') throw Error(state.job.error);
   };
   await wait(() => typeof state !== 'undefined' && state !== null, 'page load');
+  step('records');
+  await loadRepoArchive();
+  if (repoEncoder) {
+    const row = data => Array.from($('previewRows').rows).find(r => r.cells[0].firstChild?.textContent === 'ID ' + data.id);
+    const joint = repoEncoder.joints.find(j => j.id === 33);
+    if (row(joint)?.cells[1].textContent !== String(joint.zero_count) || $('repoEncoder').hidden) {
+      throw Error('archived servo result missing');
+    }
+    const other = structuredClone(repoEncoder);
+    other.joints.find(j => j.id === joint.id).zero_count++;
+    const input = $('previewFile'), chosen = new DataTransfer();
+    chosen.items.add(new File([JSON.stringify(other)], 'local-encoder.json', {type:'application/json'}));
+    input.files = chosen.files;
+    await input.onchange({target:input});
+    if (row(joint).cells[1].textContent !== String(joint.zero_count+1) || state.connected) throw Error('preview isolation');
+    click('restoreRepo');
+    if (row(joint).cells[1].textContent !== String(joint.zero_count)) throw Error('archive restore');
+  }
+  step('connect');
   if (document.getElementById('mode').value !== 'local') throw Error('AX Linux must default to local hardware');
   document.getElementById('mode').value = 'demo';
   document.getElementById('mode').dispatchEvent(new Event('change', {bubbles: true}));

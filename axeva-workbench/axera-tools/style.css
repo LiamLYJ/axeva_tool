@@ -48,3 +48,19 @@
   .sidebar-bottom { display: block; margin: 8px 0 0; padding: 0; }
   .sidebar-bottom > :not(#new) { display: none; }
 }
+.release-actions, .three-captures { display: flex; gap: 6px; margin: 10px 0; }
+.release-actions button, .three-captures button { flex: 1; padding: 8px 4px; }
+#threePosePanel, #legacyServo { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+.three-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.three-table caption { text-align: left; font-weight: 600; padding: 8px 0; }
+.three-table th, .three-table td { text-align: left; padding: 5px 3px; border-bottom: 1px solid var(--line); }
+.three-table small { display: block; color: #52685a; font-size: 10px; overflow-wrap: anywhere; }
+.three-table input { width: 100%; min-width: 0; padding: 5px; }
+.three-table input[aria-invalid="true"] { border-color: var(--bad); }
+#threeRows td:first-child { width: 42%; }
+#threeResult { margin-bottom: 12px; }
+
+.encoder-table { table-layout: fixed; }
+.encoder-table th:first-child { width: 30%; }
+.encoder-table th:nth-child(2) { width: 39%; }
+.encoder-table select { width: 100%; margin-top: 3px; padding: 4px 1px; }

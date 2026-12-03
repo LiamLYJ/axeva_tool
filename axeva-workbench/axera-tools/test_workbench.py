@@ -449,6 +449,17 @@ class SessionTests(unittest.TestCase):
         for path in ('/', '/app.js', '/model-view.js', '/style.css', '/NOTICE', '/api/state'):
             with urlopen(base+path, timeout=2) as response:
                 self.assertEqual(response.status, 200)
+        with tempfile.TemporaryDirectory() as directory, patch('server.ARCHIVE_DIR', Path(directory)):
+            for route, filename in (('encoder', 'axeva-encoder-ranges.json'), ('imu', 'axera-tools-imu-profile.json')):
+                url = base+'/api/archive/'+route
+                with self.assertRaises(HTTPError) as error:
+                    urlopen(url, timeout=2)
+                self.assertEqual(error.exception.code, 404)
+                payload = json.dumps({'file': filename}).encode()
+                (Path(directory)/filename).write_bytes(payload)
+                with urlopen(url, timeout=2) as response:
+                    self.assertEqual(response.headers.get_filename(), filename)
+                    self.assertEqual(response.read(), payload)
         request = Request(base+'/api/new', data=b'{}', headers={'Content-Type': 'application/json'}, method='POST')
         with self.assertRaises(HTTPError) as error:
             urlopen(request, timeout=2)

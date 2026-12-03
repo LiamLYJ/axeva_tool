@@ -16,7 +16,7 @@
       <button class="step" data-step="accel"><span class="step-number">02</span><span>加速度计六面<small>X± · Y± · Z±</small></span><i id="step-accel">○</i></button>
       <button class="step" data-step="mount"><span class="step-number">03</span><span>安装方向<small>传感器 → 机体</small></span><i id="step-mount">○</i></button>
       <button class="step" data-step="verify"><span class="step-number">04</span><span>独立验证<small>重力 / 零偏残余</small></span><i id="step-verify">○</i></button>
-      <button class="step" data-step="servo"><span class="step-number">05</span><span>舵机标定<small>初始计数 · 零位 · 方向</small></span><i id="step-servo">○</i></button>
+      <button class="step" data-step="servo"><span class="step-number">05</span><span>舵机标定<small>零位 · 方向 · 端点范围</small></span><i id="step-servo">○</i></button>
       <button class="step" data-step="records"><span class="step-number">06</span><span>记录与参数<small>导入 / 导出</small></span><i>↗</i></button>
     </nav>
     <div class="sidebar-bottom"><span class="mini-label">机体坐标系</span><div class="axis-key"><b class="axis-x">X 前</b><b class="axis-y">Y 左</b><b class="axis-z">Z 上</b></div><button id="new" class="secondary full">新建会话</button></div>
@@ -44,13 +44,63 @@
       <section class="step-panel" data-panel="accel" hidden><div class="section-title"><span id="faceProgress" class="chip">0 / 6</span></div><p>按传感器轴向依次朝上放置。摆稳后点击对应面，每面采样约 2 秒。</p><div class="face-grid" id="faces"></div><div id="accelResult" class="result">尚未完成六面标定</div><div class="notice">六面方向以实际传感器轴标记为准，机器人模型仅供机构参考。</div></section>
       <section class="step-panel" data-panel="mount" hidden><div class="section-title"><span id="mountCount" class="chip">0°: 0 · 180°: 0</span></div><p>每组采三个不同姿态，例如水平、左侧抬高、机头降低。用机身夹具或量角器读角。两组完成后再解算。</p><label>姿态参考<select id="reference"><option value="manual">水平夹具 + 量角器</option><option value="angles">输入 Axeva 14 关节角</option><option value="servos">读取 HD-1910 关节</option></select></label><div class="two-columns"><label>采样朝向<select id="heading"><option value="0">0°</option><option value="180">180°</option></select></label></div><div class="two-columns" id="manualAngles"><label>横滚 X°<input id="roll" type="number" step="0.1" value="0"></label><label>俯仰 Y°<input id="pitch" type="number" step="0.1" value="0"></label></div>
         <div id="jointInputs" hidden><p class="hint">按 actuator 顺序，单位 rad。</p><textarea id="angles" placeholder="14 个关节角，以空格分隔"></textarea></div>
-        <div id="servoInputs" hidden>使用舵机标定页的映射。<textarea id="mapping" readonly></textarea></div><details id="jointOrderInfo" hidden><summary>14 关节顺序</summary><code id="jointNamesFallback"></code></details>
+        <div id="servoInputs" hidden>使用“模型关节零位与方向标定（rad）”生成的映射。<textarea id="mapping" readonly></textarea></div><details id="jointOrderInfo" hidden><summary>14 关节顺序</summary><code id="jointNamesFallback"></code></details>
         <label class="confirm"><input id="referenceConfirmed" type="checkbox"><span>已独立确认姿态；双脚参考时，两只脚掌均贴平。</span></label><div id="demoMountControl" hidden><button id="demoReference" class="secondary full">设为参考姿态</button></div><button id="captureMount" class="primary full">采集当前姿态 · 2 秒</button><div class="two-columns actions"><button id="solveMount">解算安装方向</button><button id="undoMount" class="secondary">撤销上一个</button></div><div id="mountResult" class="result">尚未解算</div><p class="hint">0°、180° 各至少 3 个不同俯仰 / 横滚姿态。使用水平参考面，并保持两组姿态分布接近。重力不能给出世界绝对航向，但多组不平行参考向量可解相对安装 yaw。</p></section>
       <section class="step-panel" data-panel="verify" hidden><p>用未参与拟合的新姿态验证，依据独立量角器/水平夹具读数填写横滚和俯仰，保持静止。</p><div class="two-columns"><label>横滚 X°<input id="verifyRoll" type="number" step="0.1" value="12"></label><label>俯仰 Y°<input id="verifyPitch" type="number" step="0.1" value="-10"></label></div><label class="confirm"><input id="verifyReferenceConfirmed" type="checkbox"><span>参考来自外部量角器或夹具，且此姿态未参与安装拟合。</span></label><button id="captureVerify" class="primary full">采集独立姿态 · 2 秒</button><div id="verifyResult" class="result">尚未验证</div><div class="notice">比对机体坐标下的比力方向和模长，以及静止陀螺残余。世界绝对航向、陀螺比例及芯片温度补偿残差仍需另行验证。</div></section>
       <section class="step-panel" data-panel="servo" hidden>
-        <p>将机器人可靠支撑并卸力。逐行显示关节顺序和策略默认角，输入值需来自外部量具或定位夹具，单位 rad。采集只读位置，不发送舵机动作。</p><div class="notice">A 与 B 每个关节角度差至少 8°，且编码器跨度小于半圈。求解后采集独立姿态 C 验证。</div><code id="jointNames"></code>
         <label>舵机 ID<input id="servoIds" readonly></label>
         <label>AX UART<input id="servoPort" value="/dev/ttyS1"></label>
+        <div id="poseHoldPanel" hidden>
+          <h3>保持手摆姿态</h3><p id="servoModeStatus"></p><p>让机身有独立支撑，能承受随时卸力。点保持后继续扶稳，等到显示“14 轴已保持”再松开摆关节的手。</p>
+          <button id="holdStart" class="full" disabled>持续保持当前整机姿态</button>
+          <label id="releaseTargetLabel" hidden>调节关节<select id="releaseTarget"><option value="">全部关节</option></select></label>
+          <div class="release-actions"><button id="holdReleaseAxis" hidden disabled>卸力所选关节</button><button id="holdRelease" disabled>全部卸力</button></div>
+          <button id="holdReholdAxis" class="primary full" hidden disabled>确定并保持所选关节当前位置</button>
+          <p id="axisHint" class="hint" hidden></p>
+          <label>返回已采集姿态<select id="recallSlot"><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></label>
+          <button id="holdRecall" disabled>慢速回到所选姿态并保持</button>
+          <p id="recallHint" class="hint" hidden></p>
+          <div id="recallReview" class="notice" hidden>
+            <p id="recallReviewText"></p>
+            <div class="two-columns actions"><button id="confirmRecall" disabled>确认加力并整机回位</button><button id="cancelRecall" class="secondary">取消</button></div>
+          </div>
+          <div id="holdStatus" role="status" class="result"></div>
+        </div>
+        <section id="threePosePanel" hidden>
+          <h3>自定零位与活动范围</h3>
+          <p>采 A 作为各关节的 0°。摆到一侧端点采 B，逐轴选择 B 的正负。再摆到另一侧端点采 C，单侧关节可摆回 A。工作台按实际计数差计算两端角度，每圈 4096 计数。</p>
+          <p class="hint">采集只读当前编码器。手扶停稳后再采，双腿同时内收时按实物避让。导出的角度采用你的零位，用于 ONNX 前需要与模型坐标对齐。</p>
+          <div class="three-captures"><button data-three-capture="A" disabled>采 A 零位</button><button data-three-capture="B" disabled>采 B 端点</button><button data-three-capture="C" disabled>采 C 端点</button></div>
+          <div id="threeSlots" class="result"></div>
+          <table class="three-table encoder-table"><caption>当前会话 · 相对 A 的编码器结果</caption><thead><tr><th scope="col">舵机 / B 方向</th><th scope="col">B、C 角度</th><th scope="col">端点范围</th></tr></thead><tbody id="encoderRows"></tbody></table>
+          <p class="hint">B 方向中的“正向”和“负向”由你定义。两端覆盖零位且 A 到 B 变化至少 8 计数时才列出范围。较小位移的方向仅供参考。“差”是 B 编码器角减去已保存的 B 实测角。</p>
+          <div class="two-columns actions"><button id="saveDirections" disabled>保存 B 方向</button><button id="exportEncoder" class="secondary" disabled>导出当前会话编码器 JSON</button></div>
+          <button id="discardDirections" class="secondary full" hidden>撤销本页方向改动</button>
+          <p id="encoderStatus" class="hint"></p>
+          <button id="viewArchivedEncoder" class="secondary full">查看已归档的舵机结果</button>
+          <details id="bReferencePanel"><summary>用 B 实测角核对幅度（选填）</summary>
+            <p>用量角器测 B 相对 A 的角度，按你定义的正负填写。保存后，上表会显示与编码器的偏差。</p>
+            <table class="three-table"><thead><tr><th scope="col">舵机</th><th scope="col">B 实测角（°）</th></tr></thead><tbody id="threeRows"></tbody></table>
+            <button data-three-save="B" class="secondary full" disabled>保存 B 实测角</button><p id="threeBStatus" class="hint"></p>
+          </details>
+          <button id="threeReload" class="secondary full" hidden>载入其他页面已保存的实测角</button>
+          <details id="manualThreePose"><summary>旧流程 · 按 B、C 实测角标定</summary>
+          <p>此处用于按两列量角器读数解算的旧记录。B 沿用上方的实测角，C 的已存读数和偏差可在此查看。</p>
+          <table class="three-table"><thead><tr><th scope="col">舵机</th><th scope="col">C 实测角（°）</th></tr></thead><tbody id="threeManualCRows"></tbody></table>
+          <button data-three-save="C" class="secondary full" disabled>保存旧流程 C 实测角</button><p id="threeDraftStatus" class="hint"></p>
+          <button id="threeSolve" class="primary full" disabled>计算零位和活动范围</button>
+          <div id="threeStatus" class="result" role="status"></div>
+          <table id="threeResult" class="three-table" hidden><caption>自定坐标结果</caption><thead><tr><th scope="col">ID</th><th scope="col">零位计数</th><th scope="col">实测范围（°）</th><th scope="col">计数方向 / 最大误差</th></tr></thead><tbody id="threeResultRows"></tbody></table>
+          <button id="threeExport" class="secondary full" disabled>导出实测角标定 JSON</button>
+          </details>
+        </section>
+        <details id="legacyServo"><summary>模型关节零位与方向标定（rad）</summary>
+        <p>支撑机身，卸力后手摆姿态。按关节顺序填写外部量角器读数，单位 rad。</p><div class="notice">A 与 B 每个关节角度差至少 8°，且编码器跨度小于半圈。求解后采集独立姿态 C 验证。</div><code id="jointNames"></code>
+        <div id="legacyHoldInputs" hidden>
+          <label>记录到姿态<select id="holdSlot"><option>A</option><option>B</option><option>C</option></select></label>
+          <button id="holdFreeze" class="secondary full">记录当前 14 轴反馈</button>
+          <p>在同一稳定姿态量角或拍照，再点“记录当前 14 轴反馈”。卸力后可填写该姿态的角度。</p>
+        </div>
         <label>A · 初始姿态（按上方顺序输入14个角度）<textarea id="servoAnglesA" placeholder="单位 rad，以空格或逗号分隔"></textarea></label>
         <button id="servoSnapshotA" class="secondary full">采集姿态 A</button><label>A 编码器计数<input id="servoPositionsA" readonly></label>
         <label>B · 方向参考姿态（按上方顺序输入14个角度）<textarea id="servoAnglesB" placeholder="单位 rad，以空格或逗号分隔"></textarea></label>
@@ -68,8 +118,34 @@
         <div id="rangeResult" class="result"></div>
         <button id="exportRanges" class="secondary full" disabled>导出 14 关节范围 JSON</button>
         <button id="exportRobot" class="secondary full" disabled>导出固件标定 robot-calibration.json</button>
+        </details>
       </section>
-      <section class="step-panel" data-panel="records" hidden><div class="export-actions"><a class="button primary" href="/api/export/profile">导出标定参数 <span>JSON ↗</span></a><a class="button secondary" href="/api/export/survey">导出完整记录 <span>JSON ↗</span></a><a class="button secondary" href="/api/export/csv">导出带标签六轴数据 <span>CSV ↗</span></a><label class="file button secondary">导入标定参数 <span>JSON ↙</span><input id="import" type="file" accept="application/json"></label></div><p class="hint">CSV 包含未标注实时流与标定窗口标签；profile 只含参数和设备来源。导出不会自动更新 robotd。</p><details><summary>采样与参数诊断</summary><pre id="audit"></pre></details></section>
+      <section class="step-panel" data-panel="records" hidden>
+        <h3>实机归档 · ax650n-qmi8658a</h3>
+        <div class="export-actions">
+          <a id="repoEncoder" class="button secondary" href="/api/archive/encoder" hidden>下载归档舵机结果 <span>JSON ↗</span></a>
+          <a id="repoImu" class="button secondary" href="/api/archive/imu" hidden>下载归档 IMU 参数 <span>JSON ↗</span></a>
+        </div>
+        <p id="repoImuStatus" class="hint" role="status"></p>
+        <details id="encoderPreview" open>
+          <summary>查看舵机标定结果</summary>
+          <p id="encoderPreviewStatus" class="result" role="status"></p>
+          <table id="previewTable" class="three-table" hidden><thead><tr><th scope="col">关节</th><th scope="col">零位计数</th><th scope="col">方向</th><th scope="col">范围（°）</th></tr></thead><tbody id="previewRows"></tbody></table>
+          <div class="export-actions">
+            <label class="file button secondary">查看本地编码器 JSON<input id="previewFile" type="file" accept=".json,application/json"></label>
+            <button id="restoreRepo" class="secondary" hidden>返回仓库结果</button>
+          </div>
+        </details>
+        <h3>当前会话</h3>
+        <div class="export-actions">
+          <a class="button primary" href="/api/export/survey">导出完整调查记录 <span>JSON ↗</span></a>
+          <a class="button secondary" href="/api/export/profile">导出 IMU 参数 <span>JSON ↗</span></a>
+          <a class="button secondary" href="/api/export/csv">导出带标签六轴数据 <span>CSV ↗</span></a>
+          <label class="file button secondary">以 IMU 参数新建会话 <span>JSON ↙</span><input id="import" type="file" accept="application/json"></label>
+        </div>
+        <p class="hint">调查记录保留采集时的整机快照。当前会话的舵机结果可在“舵机标定”中导出。CSV 保存最近最多 50,000 个样本。</p>
+        <details><summary>采样与参数诊断</summary><pre id="audit"></pre></details>
+      </section>
       <details id="demoControls" class="demo-controls" hidden><summary>演示故障模拟</summary><label class="confirm"><input id="demoMoving" type="checkbox">模拟振动</label><label class="confirm"><input id="demoFreeze" type="checkbox">模拟六轴固定值</label><button id="demoUpdate" class="secondary full">更新演示状态</button></details>
     </div><div class="editor-footer"><span class="mini-label" id="stepProgress">尚未连接设备</span><button id="nextStep" class="secondary full">下一步：陀螺仪零偏 →</button></div>
   </aside>

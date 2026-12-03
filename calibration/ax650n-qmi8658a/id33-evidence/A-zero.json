@@ -1,0 +1,718 @@
+{
+  "id": 33,
+  "joint": "head_roll",
+  "pose": "A",
+  "angle_deg": 0.0,
+  "reference": "operator_confirmed_neutral",
+  "signed_position_counts": 1091,
+  "offset_bytes": [
+    0,
+    0
+  ],
+  "observed_counts": [
+    1091,
+    1091,
+    1091,
+    1091,
+    1091
+  ],
+  "confirmation": "operator reported 33零位好了",
+  "source": "servo-probe read-position under workbench bus lock; hand-supported, torque disabled",
+  "identity": {
+    "device_label": "ax650n-qmi8658a",
+    "mode": "ssh",
+    "host": "root@10.126.8.126",
+    "port": "/dev/ttyS1",
+    "model_sha256": "ecbf46ec7bb01ea8de67423f920b12cab80b59a56d07b0649adcf6ca13b79613"
+  },
+  "session_id": "70b52d55e2494d0ca92ae3d8ab86c3ae",
+  "baseline_encoder_sha256": "afb1dc21ea4962474bed70b3e0dfda8c3145a88d70fd49c44551251c2fa29ae8",
+  "baseline_sample_ids": {
+    "A": "17a1301a1b7844efb49e686e6ee2440b",
+    "B": "212f20105373428d9f8b53184f9a0af1",
+    "C": "31028f98f3d94b708e7d2e6d2dd0b9cc"
+  },
+  "collected": [
+    {
+      "start": "2026-12-01T13:07:00.773579+00:00",
+      "end": "2026-12-01T13:07:00.782314+00:00",
+      "result": {
+        "baud": 1000000,
+        "id": 33,
+        "inspect": [
+          {
+            "address": "0x00",
+            "bytes": [
+              3,
+              46,
+              0,
+              10,
+              31
+            ],
+            "name": "candidate_firmware_identity",
+            "raw_rx": "FF FF 21 07 00 03 2E 00 0A 1F 7D"
+          },
+          {
+            "address": "0x05",
+            "bytes": [
+              33,
+              0,
+              253,
+              1
+            ],
+            "name": "candidate_id_baud_reply",
+            "raw_rx": "FF FF 21 06 00 21 00 FD 01 B9"
+          },
+          {
+            "address": "0x09",
+            "bytes": [
+              0,
+              0,
+              255,
+              15
+            ],
+            "name": "candidate_position_limits",
+            "raw_rx": "FF FF 21 06 00 00 00 FF 0F CA"
+          },
+          {
+            "address": "0x1F",
+            "bytes": [
+              0,
+              0
+            ],
+            "name": "candidate_position_offset",
+            "raw_rx": "FF FF 21 04 00 00 00 DA"
+          },
+          {
+            "address": "0x21",
+            "bytes": [
+              4
+            ],
+            "name": "candidate_mode",
+            "raw_rx": "FF FF 21 03 00 04 D7"
+          },
+          {
+            "address": "0x28",
+            "bytes": [
+              0
+            ],
+            "name": "candidate_torque_enable",
+            "raw_rx": "FF FF 21 03 00 00 DB"
+          },
+          {
+            "address": "0x2A",
+            "bytes": [
+              154,
+              3,
+              244,
+              1,
+              0,
+              0
+            ],
+            "name": "candidate_target_block",
+            "raw_rx": "FF FF 21 08 00 9A 03 F4 01 00 00 44"
+          },
+          {
+            "address": "0x30",
+            "bytes": [
+              232,
+              3
+            ],
+            "name": "candidate_torque_limit",
+            "raw_rx": "FF FF 21 04 00 E8 03 EF"
+          },
+          {
+            "address": "0x37",
+            "bytes": [
+              1
+            ],
+            "name": "candidate_eeprom_lock",
+            "raw_rx": "FF FF 21 03 00 01 DA"
+          },
+          {
+            "address": "0x38",
+            "bytes": [
+              67,
+              4,
+              0,
+              0
+            ],
+            "name": "candidate_position_speed",
+            "raw_rx": "FF FF 21 06 00 43 04 00 00 91"
+          },
+          {
+            "address": "0x3E",
+            "bytes": [
+              83,
+              41
+            ],
+            "name": "candidate_voltage_temperature",
+            "raw_rx": "FF FF 21 04 00 53 29 5E"
+          },
+          {
+            "address": "0x41",
+            "bytes": [
+              0,
+              0,
+              67,
+              4
+            ],
+            "name": "candidate_status_moving_target",
+            "raw_rx": "FF FF 21 06 00 00 00 43 04 91"
+          }
+        ],
+        "ping_raw_rx": "FF FF 21 02 00 DC",
+        "ping_status": 0,
+        "port": "/dev/ttyS1",
+        "position_raw": 1091,
+        "read_raw_rx": "FF FF 21 04 00 43 04 93",
+        "read_status": 0
+      }
+    },
+    {
+      "start": "2026-12-01T13:07:00.904523+00:00",
+      "end": "2026-12-01T13:07:00.913189+00:00",
+      "result": {
+        "baud": 1000000,
+        "id": 33,
+        "inspect": [
+          {
+            "address": "0x00",
+            "bytes": [
+              3,
+              46,
+              0,
+              10,
+              31
+            ],
+            "name": "candidate_firmware_identity",
+            "raw_rx": "FF FF 21 07 00 03 2E 00 0A 1F 7D"
+          },
+          {
+            "address": "0x05",
+            "bytes": [
+              33,
+              0,
+              253,
+              1
+            ],
+            "name": "candidate_id_baud_reply",
+            "raw_rx": "FF FF 21 06 00 21 00 FD 01 B9"
+          },
+          {
+            "address": "0x09",
+            "bytes": [
+              0,
+              0,
+              255,
+              15
+            ],
+            "name": "candidate_position_limits",
+            "raw_rx": "FF FF 21 06 00 00 00 FF 0F CA"
+          },
+          {
+            "address": "0x1F",
+            "bytes": [
+              0,
+              0
+            ],
+            "name": "candidate_position_offset",
+            "raw_rx": "FF FF 21 04 00 00 00 DA"
+          },
+          {
+            "address": "0x21",
+            "bytes": [
+              4
+            ],
+            "name": "candidate_mode",
+            "raw_rx": "FF FF 21 03 00 04 D7"
+          },
+          {
+            "address": "0x28",
+            "bytes": [
+              0
+            ],
+            "name": "candidate_torque_enable",
+            "raw_rx": "FF FF 21 03 00 00 DB"
+          },
+          {
+            "address": "0x2A",
+            "bytes": [
+              154,
+              3,
+              244,
+              1,
+              0,
+              0
+            ],
+            "name": "candidate_target_block",
+            "raw_rx": "FF FF 21 08 00 9A 03 F4 01 00 00 44"
+          },
+          {
+            "address": "0x30",
+            "bytes": [
+              232,
+              3
+            ],
+            "name": "candidate_torque_limit",
+            "raw_rx": "FF FF 21 04 00 E8 03 EF"
+          },
+          {
+            "address": "0x37",
+            "bytes": [
+              1
+            ],
+            "name": "candidate_eeprom_lock",
+            "raw_rx": "FF FF 21 03 00 01 DA"
+          },
+          {
+            "address": "0x38",
+            "bytes": [
+              67,
+              4,
+              0,
+              0
+            ],
+            "name": "candidate_position_speed",
+            "raw_rx": "FF FF 21 06 00 43 04 00 00 91"
+          },
+          {
+            "address": "0x3E",
+            "bytes": [
+              83,
+              41
+            ],
+            "name": "candidate_voltage_temperature",
+            "raw_rx": "FF FF 21 04 00 53 29 5E"
+          },
+          {
+            "address": "0x41",
+            "bytes": [
+              0,
+              0,
+              67,
+              4
+            ],
+            "name": "candidate_status_moving_target",
+            "raw_rx": "FF FF 21 06 00 00 00 43 04 91"
+          }
+        ],
+        "ping_raw_rx": "FF FF 21 02 00 DC",
+        "ping_status": 0,
+        "port": "/dev/ttyS1",
+        "position_raw": 1091,
+        "read_raw_rx": "FF FF 21 04 00 43 04 93",
+        "read_status": 0
+      }
+    },
+    {
+      "start": "2026-12-01T13:07:01.034534+00:00",
+      "end": "2026-12-01T13:07:01.043242+00:00",
+      "result": {
+        "baud": 1000000,
+        "id": 33,
+        "inspect": [
+          {
+            "address": "0x00",
+            "bytes": [
+              3,
+              46,
+              0,
+              10,
+              31
+            ],
+            "name": "candidate_firmware_identity",
+            "raw_rx": "FF FF 21 07 00 03 2E 00 0A 1F 7D"
+          },
+          {
+            "address": "0x05",
+            "bytes": [
+              33,
+              0,
+              253,
+              1
+            ],
+            "name": "candidate_id_baud_reply",
+            "raw_rx": "FF FF 21 06 00 21 00 FD 01 B9"
+          },
+          {
+            "address": "0x09",
+            "bytes": [
+              0,
+              0,
+              255,
+              15
+            ],
+            "name": "candidate_position_limits",
+            "raw_rx": "FF FF 21 06 00 00 00 FF 0F CA"
+          },
+          {
+            "address": "0x1F",
+            "bytes": [
+              0,
+              0
+            ],
+            "name": "candidate_position_offset",
+            "raw_rx": "FF FF 21 04 00 00 00 DA"
+          },
+          {
+            "address": "0x21",
+            "bytes": [
+              4
+            ],
+            "name": "candidate_mode",
+            "raw_rx": "FF FF 21 03 00 04 D7"
+          },
+          {
+            "address": "0x28",
+            "bytes": [
+              0
+            ],
+            "name": "candidate_torque_enable",
+            "raw_rx": "FF FF 21 03 00 00 DB"
+          },
+          {
+            "address": "0x2A",
+            "bytes": [
+              154,
+              3,
+              244,
+              1,
+              0,
+              0
+            ],
+            "name": "candidate_target_block",
+            "raw_rx": "FF FF 21 08 00 9A 03 F4 01 00 00 44"
+          },
+          {
+            "address": "0x30",
+            "bytes": [
+              232,
+              3
+            ],
+            "name": "candidate_torque_limit",
+            "raw_rx": "FF FF 21 04 00 E8 03 EF"
+          },
+          {
+            "address": "0x37",
+            "bytes": [
+              1
+            ],
+            "name": "candidate_eeprom_lock",
+            "raw_rx": "FF FF 21 03 00 01 DA"
+          },
+          {
+            "address": "0x38",
+            "bytes": [
+              67,
+              4,
+              0,
+              0
+            ],
+            "name": "candidate_position_speed",
+            "raw_rx": "FF FF 21 06 00 43 04 00 00 91"
+          },
+          {
+            "address": "0x3E",
+            "bytes": [
+              83,
+              41
+            ],
+            "name": "candidate_voltage_temperature",
+            "raw_rx": "FF FF 21 04 00 53 29 5E"
+          },
+          {
+            "address": "0x41",
+            "bytes": [
+              0,
+              0,
+              67,
+              4
+            ],
+            "name": "candidate_status_moving_target",
+            "raw_rx": "FF FF 21 06 00 00 00 43 04 91"
+          }
+        ],
+        "ping_raw_rx": "FF FF 21 02 00 DC",
+        "ping_status": 0,
+        "port": "/dev/ttyS1",
+        "position_raw": 1091,
+        "read_raw_rx": "FF FF 21 04 00 43 04 93",
+        "read_status": 0
+      }
+    },
+    {
+      "start": "2026-12-01T13:07:01.164585+00:00",
+      "end": "2026-12-01T13:07:01.173511+00:00",
+      "result": {
+        "baud": 1000000,
+        "id": 33,
+        "inspect": [
+          {
+            "address": "0x00",
+            "bytes": [
+              3,
+              46,
+              0,
+              10,
+              31
+            ],
+            "name": "candidate_firmware_identity",
+            "raw_rx": "FF FF 21 07 00 03 2E 00 0A 1F 7D"
+          },
+          {
+            "address": "0x05",
+            "bytes": [
+              33,
+              0,
+              253,
+              1
+            ],
+            "name": "candidate_id_baud_reply",
+            "raw_rx": "FF FF 21 06 00 21 00 FD 01 B9"
+          },
+          {
+            "address": "0x09",
+            "bytes": [
+              0,
+              0,
+              255,
+              15
+            ],
+            "name": "candidate_position_limits",
+            "raw_rx": "FF FF 21 06 00 00 00 FF 0F CA"
+          },
+          {
+            "address": "0x1F",
+            "bytes": [
+              0,
+              0
+            ],
+            "name": "candidate_position_offset",
+            "raw_rx": "FF FF 21 04 00 00 00 DA"
+          },
+          {
+            "address": "0x21",
+            "bytes": [
+              4
+            ],
+            "name": "candidate_mode",
+            "raw_rx": "FF FF 21 03 00 04 D7"
+          },
+          {
+            "address": "0x28",
+            "bytes": [
+              0
+            ],
+            "name": "candidate_torque_enable",
+            "raw_rx": "FF FF 21 03 00 00 DB"
+          },
+          {
+            "address": "0x2A",
+            "bytes": [
+              154,
+              3,
+              244,
+              1,
+              0,
+              0
+            ],
+            "name": "candidate_target_block",
+            "raw_rx": "FF FF 21 08 00 9A 03 F4 01 00 00 44"
+          },
+          {
+            "address": "0x30",
+            "bytes": [
+              232,
+              3
+            ],
+            "name": "candidate_torque_limit",
+            "raw_rx": "FF FF 21 04 00 E8 03 EF"
+          },
+          {
+            "address": "0x37",
+            "bytes": [
+              1
+            ],
+            "name": "candidate_eeprom_lock",
+            "raw_rx": "FF FF 21 03 00 01 DA"
+          },
+          {
+            "address": "0x38",
+            "bytes": [
+              67,
+              4,
+              0,
+              0
+            ],
+            "name": "candidate_position_speed",
+            "raw_rx": "FF FF 21 06 00 43 04 00 00 91"
+          },
+          {
+            "address": "0x3E",
+            "bytes": [
+              83,
+              41
+            ],
+            "name": "candidate_voltage_temperature",
+            "raw_rx": "FF FF 21 04 00 53 29 5E"
+          },
+          {
+            "address": "0x41",
+            "bytes": [
+              0,
+              0,
+              67,
+              4
+            ],
+            "name": "candidate_status_moving_target",
+            "raw_rx": "FF FF 21 06 00 00 00 43 04 91"
+          }
+        ],
+        "ping_raw_rx": "FF FF 21 02 00 DC",
+        "ping_status": 0,
+        "port": "/dev/ttyS1",
+        "position_raw": 1091,
+        "read_raw_rx": "FF FF 21 04 00 43 04 93",
+        "read_status": 0
+      }
+    },
+    {
+      "start": "2026-12-01T13:07:01.294564+00:00",
+      "end": "2026-12-01T13:07:01.303313+00:00",
+      "result": {
+        "baud": 1000000,
+        "id": 33,
+        "inspect": [
+          {
+            "address": "0x00",
+            "bytes": [
+              3,
+              46,
+              0,
+              10,
+              31
+            ],
+            "name": "candidate_firmware_identity",
+            "raw_rx": "FF FF 21 07 00 03 2E 00 0A 1F 7D"
+          },
+          {
+            "address": "0x05",
+            "bytes": [
+              33,
+              0,
+              253,
+              1
+            ],
+            "name": "candidate_id_baud_reply",
+            "raw_rx": "FF FF 21 06 00 21 00 FD 01 B9"
+          },
+          {
+            "address": "0x09",
+            "bytes": [
+              0,
+              0,
+              255,
+              15
+            ],
+            "name": "candidate_position_limits",
+            "raw_rx": "FF FF 21 06 00 00 00 FF 0F CA"
+          },
+          {
+            "address": "0x1F",
+            "bytes": [
+              0,
+              0
+            ],
+            "name": "candidate_position_offset",
+            "raw_rx": "FF FF 21 04 00 00 00 DA"
+          },
+          {
+            "address": "0x21",
+            "bytes": [
+              4
+            ],
+            "name": "candidate_mode",
+            "raw_rx": "FF FF 21 03 00 04 D7"
+          },
+          {
+            "address": "0x28",
+            "bytes": [
+              0
+            ],
+            "name": "candidate_torque_enable",
+            "raw_rx": "FF FF 21 03 00 00 DB"
+          },
+          {
+            "address": "0x2A",
+            "bytes": [
+              154,
+              3,
+              244,
+              1,
+              0,
+              0
+            ],
+            "name": "candidate_target_block",
+            "raw_rx": "FF FF 21 08 00 9A 03 F4 01 00 00 44"
+          },
+          {
+            "address": "0x30",
+            "bytes": [
+              232,
+              3
+            ],
+            "name": "candidate_torque_limit",
+            "raw_rx": "FF FF 21 04 00 E8 03 EF"
+          },
+          {
+            "address": "0x37",
+            "bytes": [
+              1
+            ],
+            "name": "candidate_eeprom_lock",
+            "raw_rx": "FF FF 21 03 00 01 DA"
+          },
+          {
+            "address": "0x38",
+            "bytes": [
+              67,
+              4,
+              0,
+              0
+            ],
+            "name": "candidate_position_speed",
+            "raw_rx": "FF FF 21 06 00 43 04 00 00 91"
+          },
+          {
+            "address": "0x3E",
+            "bytes": [
+              83,
+              41
+            ],
+            "name": "candidate_voltage_temperature",
+            "raw_rx": "FF FF 21 04 00 53 29 5E"
+          },
+          {
+            "address": "0x41",
+            "bytes": [
+              0,
+              0,
+              67,
+              4
+            ],
+            "name": "candidate_status_moving_target",
+            "raw_rx": "FF FF 21 06 00 00 00 43 04 91"
+          }
+        ],
+        "ping_raw_rx": "FF FF 21 02 00 DC",
+        "ping_status": 0,
+        "port": "/dev/ttyS1",
+        "position_raw": 1091,
+        "read_raw_rx": "FF FF 21 04 00 43 04 93",
+        "read_status": 0
+      }
+    }
+  ],
+  "archived_at": "2026-12-01T13:07:29.557409+00:00"
+}
