@@ -30,9 +30,9 @@ class ThreePoseTests(unittest.TestCase):
                     offset_bytes=[[0, 1] for _ in self.ids], mouth_torque=0,
                     torque=[int(bool(run_id) and i % 2 == 0) for i in range(self.n)], run_id=run_id)
 
-    def capture(self, slot, positions, run_id=None):
+    def capture(self, slot, positions, run_id=None, **options):
         self.s.backend.request.return_value = self.feedback(positions, run_id)
-        self.s.capture_three_pose(dict(pose=slot, port=self.port, run_id=run_id, sample_ids=self.tokens()))
+        self.s.capture_three_pose(dict(pose=slot, port=self.port, run_id=run_id, sample_ids=self.tokens(), **options))
 
     def angles(self, slot, angles):
         return self.s.update_three_pose(dict(pose=slot, angles_deg=angles, sample_ids=self.tokens()))
@@ -64,6 +64,9 @@ class ThreePoseTests(unittest.TestCase):
             self.assertEqual([row['lower_deg'], row['upper_deg']], sorted([b[i], c[i]]))
         exported = self.s.export_three_pose()
         self.assertEqual(exported['poses']['A']['feedback']['positions_raw'][1], 0x8003)
+        for record in (exported, self.s.export_three_pose_encoder()):
+            self.assertEqual(record['poses']['A']['counts'][1], -3)
+            self.assertEqual(record['poses']['A']['single_turn_counts'][1], 4093)
         self.assertEqual(json.loads(next(self.s.out_dir.glob('survey-*.json')).read_text())
                          ['captures']['three_pose']['result'], result)
         self.assertFalse(self.s.profile['quality'].get('servo_calibration'))
@@ -149,6 +152,45 @@ class ThreePoseTests(unittest.TestCase):
         self.capture('A', [0]*n)
         with self.assertRaises(ValueError):
             self.s.export_three_pose_encoder()
+
+    def test_sign_only_ab_export_and_optional_c_checks_across_recapture(self):
+        n = self.n
+        self.assertTrue(self.s.state()['three_pose']['supports_direction_reference'])
+        self.capture('A', [100]*n)
+        with self.assertRaises(ValueError):
+            self.capture('B', [120]*n, is_endpoint='false')
+        self.capture('B', [123]*n, is_endpoint=False)
+        self.s.save_three_pose_directions(dict(pose='B', sample_ids=self.tokens(), directions=[-1]*n,
+            previous_directions=None, previous_angles_deg=[None]*n))
+        ab = self.s.export_three_pose_encoder()
+        self.assertFalse(self.s.state()['three_pose']['poses']['B']['is_endpoint'])
+        self.assertEqual(set(ab['poses']), {'A','B'})
+        self.assertEqual(ab['directions_ready_count'], n)
+        self.assertTrue(ab['all_directions_ready'])
+        self.assertFalse(ab['all_ranges_ready'])
+        self.assertTrue(all(j['zero_count'] == 100 and j['sign'] == -1 and
+                            j['c_deg'] is None and j['range_rad'] is None for j in ab['joints']))
+        self.capture('C', [80]*n)
+        with self.assertRaisesRegex(ValueError, 'B.+端点'):
+            self.solve()
+        req = dict(pose='C', sample_ids=self.tokens(), directions=[1]*n,
+                   previous_directions=None, previous_angles_deg=[None]*n)
+        self.s.save_three_pose_directions(req)
+        with self.assertRaisesRegex(ValueError, '其他页面'):
+            self.s.save_three_pose_directions(dict(req, directions=[-1]*n))
+        self.assertEqual(self.s.state()['three_pose']['poses']['C']['directions'], [1]*n)
+        self.capture('B', [150]*n, is_endpoint=True)
+        self.s.save_three_pose_directions(dict(sample_ids=self.tokens(), directions=[-1]*n,
+            previous_directions=None, previous_b_angles_deg=[None]*n))
+        self.assertTrue(self.s.export_three_pose_encoder()['all_ranges_ready'])
+        self.capture('C', [100]*n)
+        self.assertNotIn('directions', self.s.state()['three_pose']['poses']['C'])
+        with self.assertRaisesRegex(ValueError, '其他页面'):
+            self.s.save_three_pose_directions(dict(req, sample_ids=self.tokens(), previous_angles_deg=[0]*n))
+        self.s.save_three_pose_directions(dict(req, sample_ids=self.tokens(), directions=[0]*n))
+        self.assertTrue(self.s.export_three_pose_encoder()['all_ranges_ready'])
+        self.assertTrue(all(j['c_direction'] == 0 and j['upper_deg'] == 0
+                            for j in self.s.export_three_pose_encoder()['joints']))
 
     def test_invalid_angles_missing_same_side_and_ambiguous_data(self):
         for slot, p in zip('ABC', [1000, 1001, 999]):

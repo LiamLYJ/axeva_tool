@@ -7,14 +7,14 @@ let demoFace = 'z+', activeStep = 'connect';
 const robotView = new RobotView($('modelView'));
 const steps = ['connect', 'gyro', 'accel', 'mount', 'verify', 'servo', 'records'];
 const titles = {connect: '连接设备', gyro: '陀螺仪零偏', accel: '加速度计六面', mount: '安装方向', verify: '独立验证', servo: '舵机标定', records: '记录与参数'};
-const subtitles = {connect: '选择数据来源，开始采样。', gyro: '静止采样，消除三轴角速度零偏。', accel: '依次放置六面，校正比例与偏移。', mount: '用独立姿态参考求解安装旋转。', verify: '换一个姿态，复核校正效果。', servo: '按模型关节顺序读取三组姿态。', records: '查看实机归档或保存当前会话。'};
+const subtitles = {connect: '选择数据来源，开始采样。', gyro: '静止采样，消除三轴角速度零偏。', accel: '依次放置六面，校正比例与偏移。', mount: '用独立姿态参考求解安装旋转。', verify: '换一个姿态，复核校正效果。', servo: '记录零位、方向和实测行程。', records: '查看实机归档或保存当前会话。'};
 function selectStep(step) {
   activeStep = step;
   document.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== step; });
   document.querySelectorAll('[data-step]').forEach(button => { button.classList.toggle('active', button.dataset.step === step); if (button.dataset.step === step) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current'); });
   $('stepTitle').textContent = titles[step]; $('stepSubtitle').textContent = subtitles[step]; $('stepEyebrow').textContent = 'STEP 0' + steps.indexOf(step);
   $('nextStep').hidden = step === 'records'; $('nextStep').textContent = step === 'records' ? '' : '下一步：' + titles[steps[steps.indexOf(step)+1]] + ' →';
-  $('poseHint').textContent = {connect: '连接设备后，选择左侧步骤开始标定。', gyro: '将设备放稳，保持静止约 2 秒。', accel: '请以实际传感器的轴标记为准，依次将 X±、Y±、Z± 朝上。', mount: '0°、180° 各采集至少三个不同的俯仰 / 横滚姿态。', verify: '换一个未参与标定的姿态，再保持静止。', servo: ['mujoco', 'demo'].includes(state?.config?.mode) ? '模型标定按关节顺序录入参考角。' : '支撑机身。A 定零，选 B 的正负，再将 C 摆到另一端并采集。', records: '归档使用操作者定义的关节零位。固件使用模型坐标和独立验证结果。'}[step];
+  $('poseHint').textContent = {connect: '连接设备后，选择左侧步骤开始标定。', gyro: '将设备放稳，保持静止约 2 秒。', accel: '请以实际传感器的轴标记为准，依次将 X±、Y±、Z± 朝上。', mount: '0°、180° 各采集至少三个不同的俯仰 / 横滚姿态。', verify: '换一个未参与标定的姿态，再保持静止。', servo: ['mujoco', 'demo'].includes(state?.config?.mode) ? '模型标定按关节顺序录入参考角。' : '支撑机身并摆稳。采 A 定零，再选 B 相对 A 的转动方向。', records: '归档使用操作者定义的关节零位。固件使用模型坐标和独立验证结果。'}[step];
   if (step === 'records') loadRepoArchive();
   document.querySelector('.editor-content').scrollTop = 0;
 }
@@ -116,9 +116,14 @@ function recallRequest() {
   if (['idle', 'released', 'failed', 'cancelled'].includes(hold.phase)) return request;
   const released = hold.released_ids, tokens = hold.release_tokens;
   const ids = state.model?.suggested_ids || [];
-  if (hold.phase !== 'partial' || hold.supports_live_recall !== true || hold.measure_ready !== true || !hold.run_id ||
-      hold.pending_release_id != null || hold.pending_rehold_id != null || !Array.isArray(released) || !released.length ||
-      !tokens || Object.keys(tokens).length !== released.length || new Set(released).size !== released.length ||
+  if (!hold.run_id || hold.pending_release_id != null || hold.pending_rehold_id != null ||
+      !Array.isArray(released) || !tokens || Object.keys(tokens).length !== released.length) return null;
+  if (hold.phase === 'holding' && hold.supports_full_hold_recall === true && hold.ready === true &&
+      !released.length && typeof hold.hold_token === 'string' && hold.hold_token) {
+    return {...request, run_id: hold.run_id, hold_token: hold.hold_token, release_tokens: {}, rearm_released: false};
+  }
+  if (hold.phase !== 'partial' || hold.supports_live_recall !== true || hold.measure_ready !== true ||
+      !released.length || new Set(released).size !== released.length ||
       !released.every(id => ids.includes(id) && typeof tokens[id] === 'string' && tokens[id].length > 0)) return null;
   return {...request, run_id: hold.run_id, release_tokens: {...tokens}, rearm_released: true};
 }
@@ -128,8 +133,10 @@ function renderRecall(hold, hardware, busy) {
   for (const option of select.options) {
     const slot = option.value, sample = available[slot];
     option.disabled = !sample;
-    const custom = state.three_pose?.poses?.[slot]?.sample_id === sample;
-    const label = !sample ? slot + ' · 未采' : slot + (custom ? (slot === 'A' ? ' · 自定零位' : ' · 自定端点') : ' · 模型标定');
+    const poses = state.three_pose?.poses;
+    const custom = poses?.[slot]?.sample_id === sample;
+    const role = {A: '自定零位', B: poses?.B?.is_endpoint === false ? '方向参考' : '行程端点', C: '已采姿态'};
+    const label = slot + ' · ' + (!sample ? '未采' : custom ? role[slot] : '模型标定');
     if (option.text !== label) option.text = label;
   }
   if (!available[select.value]) select.value = Object.keys(available)[0] || '';
@@ -148,14 +155,21 @@ function renderRecall(hold, hardware, busy) {
     if (hold.supports_live_recall !== true) hint = '当前保持程序需要先全部卸力，再返回姿态。';
     else if (!request && !recallInFlight) hint = '请扶稳已卸力的关节，等待板端反馈稳定后再返回姿态。';
     else if (request) hint = '返回时会给 ID ' + released.join('、') + ' 重新加力，随后 14 轴一起慢速回位。';
-  } else if (select.value && hold.phase === 'holding') hint = '从整机保持切换到已存姿态前，请支撑机身并点“全部卸力”。';
+  } else if (select.value && hold.phase === 'holding') {
+    if (hold.supports_full_hold_recall !== true) hint = '当前保持程序需要先全部卸力，再返回姿态。';
+    else if (!request) hint = '等待 14 轴到位并稳定后可切换姿态。';
+    else hint = '可从当前保持位置直接切换到所选姿态。';
+  }
   $('recallHint').hidden = !hint || !!recallDraft;
   $('recallHint').textContent = hint;
   $('recallReview').hidden = !recallDraft;
   $('confirmRecall').disabled = !recallDraft;
   if (recallDraft) {
+    const rearm = recallDraft.rearm_released;
     const ids = Object.keys(recallDraft.release_tokens).join('、');
-    $('recallReviewText').textContent = `请支撑机身，让双脚悬空并留出活动空间。ID ${ids} 将在当前实测位置重新加力，随后 14 轴一起慢速回到 ${label} 并持续保持。`;
+    const lead = rearm ? `ID ${ids} 将在当前位置重新加力，随后 ` : '';
+    $('recallReviewText').textContent = `请支撑机身，让双脚悬空并留出活动空间。${lead}14 轴将慢速回到 ${label} 并持续保持。`;
+    $('confirmRecall').textContent = rearm ? '确认加力并整机回位' : '确认切换姿态';
   }
 }
 
@@ -171,13 +185,23 @@ function savedAngles(pose) {
 function angleInput(pose, i) { return $('threeAngle' + pose + i); }
 function inputAngle(input) { return input.value === '' ? null : input.valueAsNumber; }
 
-let directionDraft = null;
+const directionDrafts = {B: null, C: null};
+function supportsDirectionReference(cal) {
+  return cal?.supports_direction_reference === true || cal?.encoder_result?.all_directions_ready !== undefined;
+}
+function singleTurnCount(count) {
+  return Number.isInteger(count) ? ((count % 4096) + 4096) % 4096 : null;
+}
+function directionReady(row) {
+  return Boolean(row.sign) && Number.isFinite(row.b_delta_counts) && Math.abs(row.b_delta_counts) >= 8;
+}
 const directionStatus = {missing_a: '待采 A', missing_b: '待采 B', no_b_motion: 'B 与 A 同计数，方向待定',
-  missing_b_direction: '请选择 B 方向', missing_c: '待采 C', duplicate_endpoints: 'B、C 端点重合',
+  missing_b_direction: '请选择 B 方向', missing_c: '行程待测', duplicate_endpoints: 'B、C 端点重合',
+  reference_only_b: 'B 为方向参考，行程待测', c_direction_mismatch: 'C 所选方向与编码器不符，请核对',
   same_side: '实测 C 仍与 B 同侧，请核对摆位', weak_b: 'B 位移不足 8 计数，方向待复核', ok: ''};
 
 // Preview unsaved directions and allow read-only use with an older workbench service.
-function previewEncoderJoint(poses, i, bDirection) {
+function previewEncoderJoint(poses, i, bDirection, cDirection) {
   const a = poses?.A?.counts?.[i], b = poses?.B?.counts?.[i], c = poses?.C?.counts?.[i];
   const delta = n => Number.isInteger(n) && Number.isInteger(a) ? n - a : null;
   const db = delta(b), dc = delta(c), unit = 360 / 4096;
@@ -190,47 +214,59 @@ function previewEncoderJoint(poses, i, bDirection) {
   else if (!db) status = 'no_b_motion';
   else if (!bDirection) status = 'missing_b_direction';
   else if (dc == null) status = 'missing_c';
+  else if (cDirection != null && Math.sign(qc) !== cDirection) status = 'c_direction_mismatch';
+  else if (poses.B.is_endpoint === false) status = 'reference_only_b';
   else if (db === dc) status = 'duplicate_endpoints';
   else if (db * dc > 0) status = 'same_side';
   else if (weak) status = 'weak_b';
   const residual = (q, measured) => q != null && Number.isFinite(measured) ? q - measured : null;
-  return {b_delta_counts: db, c_delta_counts: dc, b_deg: qb, c_deg: qc, status, weak_b: weak,
-    expected_c_direction: poses?.B && bDirection ? -bDirection : null,
+  return {zero_count: a, sign, b_delta_counts: db, c_delta_counts: dc, b_deg: qb, c_deg: qc, status, weak_b: weak,
+    expected_c_direction: poses?.B && poses.B.is_endpoint !== false && bDirection ? -bDirection : null,
     lower_deg: status === 'ok' ? Math.min(qb, qc) : null, upper_deg: status === 'ok' ? Math.max(qb, qc) : null,
     b_residual_deg: residual(qb, poses?.B?.angles_deg?.[i]), c_residual_deg: residual(qc, poses?.C?.angles_deg?.[i])};
 }
 
-function savedDirections() { return state.three_pose.poses?.B?.directions ?? null; }
-function currentDirections() {
-  return directionDraft?.values ?? savedDirections() ?? savedAngles('B').map(v => Math.sign(v) || null);
+function savedDirections(pose) { return state.three_pose.poses?.[pose]?.directions ?? null; }
+function currentDirections(pose) {
+  return directionDrafts[pose]?.values ?? savedDirections(pose) ??
+    savedAngles(pose).map(v => pose === 'B' ? Math.sign(v) || null : null);
 }
-function beginDirectionDraft() {
+function beginDirectionDraft(pose) {
   const slots = threeIds();
-  return {a: slots.A, b: slots.B, previous: savedDirections()?.slice() ?? null,
-    references: savedAngles('B'), values: currentDirections().slice()};
+  return {a: slots.A, b: slots.B, sample: slots[pose], previous: savedDirections(pose)?.slice() ?? null,
+    references: savedAngles(pose), values: currentDirections(pose).slice()};
 }
-function directionConflict(draft) {
-  return draft && (JSON.stringify(draft.previous) !== JSON.stringify(savedDirections()) ||
-    (draft.previous === null && JSON.stringify(draft.references) !== JSON.stringify(savedAngles('B'))));
+function directionConflict(pose) {
+  const draft = directionDrafts[pose];
+  return draft && (JSON.stringify(draft.previous) !== JSON.stringify(savedDirections(pose)) ||
+    (draft.previous === null && JSON.stringify(draft.references) !== JSON.stringify(savedAngles(pose))));
+}
+function directionSelect(id, pose, i) {
+  const select = document.createElement('select');
+  select.id = (pose === 'B' ? 'encoderDir' : 'encoderCDir') + i;
+  select.setAttribute('aria-label', `ID ${id} 姿态 ${pose} 相对 A 的转动方向`);
+  select.append(new Option(pose === 'B' ? 'B 待选' : 'C 自动', ''),
+    new Option(pose + ' ＋ 正向', '1'), new Option(pose + ' − 负向', '-1'));
+  if (pose === 'C') select.append(new Option('C 0 零位', '0'));
+  select.onchange = () => {
+    const draft = directionDrafts[pose] ??= beginDirectionDraft(pose);
+    draft.values[i] = select.value === '' ? null : Number(select.value);
+    renderEncoderPanel();
+  };
+  return select;
 }
 function buildEncoderRows(ids, names) {
   const body = $('encoderRows'), key = JSON.stringify([ids, names]);
   if (body.dataset.key === key) return;
-  body.dataset.key = key; body.replaceChildren(); directionDraft = null;
+  body.dataset.key = key; body.replaceChildren(); directionDrafts.B = directionDrafts.C = null;
   ids.forEach((id, i) => {
     const row = body.insertRow(), joint = row.insertCell();
     joint.textContent = `ID ${id}`; joint.title = names[i];
     const name = document.createElement('small'); name.textContent = names[i]; joint.append(name);
-    const select = document.createElement('select'); select.id = 'encoderDir' + i;
-    select.setAttribute('aria-label', `ID ${id} 姿态 B 相对 A 的转动方向`);
-    select.append(new Option('待选', ''), new Option('＋ 正向', '1'), new Option('− 负向', '-1'));
-    select.onchange = () => {
-      if (!directionDraft) directionDraft = beginDirectionDraft();
-      directionDraft.values[i] = Number(select.value) || null;
-      renderEncoderPanel();
-    };
-    joint.append(select);
+    joint.append(directionSelect(id, 'B', i), directionSelect(id, 'C', i));
     const angles = row.insertCell();
+    const zero = document.createElement('small'); zero.id = 'encoderZero' + i; angles.append(zero);
+    const sign = document.createElement('small'); sign.id = 'encoderSign' + i; angles.append(sign);
     for (const pose of ['B', 'C']) {
       const value = document.createElement('div'); value.id = 'encoder' + pose + i;
       angles.append(value);
@@ -247,19 +283,35 @@ function renderEncoderPanel() {
   const cal = state.three_pose, ids = state.model?.suggested_ids || [], slots = threeIds();
   const capable = Object.hasOwn(cal, 'encoder_result');
   buildEncoderRows(ids, state.model?.joint_order || []);
-  if (directionDraft && (directionDraft.a !== slots.A || directionDraft.b !== slots.B)) directionDraft = null;
-  const dirs = ids.length ? currentDirections() : [];
-  const serverRows = directionDraft ? null : cal.encoder_result?.joints;
-  let ready = 0;
+  const advanced = supportsDirectionReference(cal);
+  const showC = advanced && !!slots.C;
+  for (const pose of endSlots) {
+    const draft = directionDrafts[pose];
+    if (draft && (draft.a !== slots.A || draft.b !== slots.B || draft.sample !== slots[pose])) directionDrafts[pose] = null;
+  }
+  const dirty = endSlots.some(pose => directionDrafts[pose]);
+  const bDirs = ids.length ? currentDirections('B') : [], cDirs = ids.length ? currentDirections('C') : [];
+  const serverRows = dirty ? null : cal.encoder_result?.joints;
+  let ready = 0, directionsReady = 0;
   ids.forEach((id, i) => {
-    const select = $('encoderDir' + i), value = dirs[i] == null ? '' : String(dirs[i]);
-    if (select.value !== value) select.value = value;
-    select.disabled = !slots.B || threeBusy;
-    const row = serverRows?.[i]?.id === id ? serverRows[i] : previewEncoderJoint(cal.poses, i, dirs[i]);
+    for (const pose of endSlots) {
+      const select = $((pose === 'B' ? 'encoderDir' : 'encoderCDir') + i);
+      const dir = pose === 'B' ? bDirs[i] : cDirs[i];
+      select.hidden = pose === 'C' && !showC;
+      select.disabled = select.hidden || !slots[pose] || threeBusy;
+      const value = dir == null ? '' : String(dir);
+      if (select.value !== value) select.value = value;
+    }
+    const row = serverRows?.[i]?.id === id ? serverRows[i] : previewEncoderJoint(cal.poses, i, bDirs[i], cDirs[i]);
+    const resolved = directionReady(row);
+    if (resolved) directionsReady++;
+    $('encoderZero' + i).textContent = Number.isInteger(row.zero_count) ? `A 零位 ${singleTurnCount(row.zero_count)} 单圈计数` : 'A 待采';
+    $('encoderSign' + i).textContent = resolved ? `计数增加 → ${row.sign > 0 ? '正角' : '负角'}` : '计数方向待定';
     for (const pose of ['B', 'C']) {
       const p = pose.toLowerCase(), q = row[p + '_deg'], delta = row[p + '_delta_counts'];
       const value = Number.isFinite(q) ? displayDegrees(q) : Number.isFinite(delta) ? `幅度 ${number(Math.abs(delta) * 360 / 4096, 2)}°` : '—';
-      $('encoder' + pose + i).textContent = `${pose} ${value}`;
+      const phase = singleTurnCount(cal.poses?.[pose]?.counts?.[i]);
+      $('encoder' + pose + i).textContent = `${pose} ${value}` + (phase == null ? '' : ` · 单圈 ${phase}`);
       const measured = cal.poses?.[pose]?.angles_deg?.[i], error = row[p + '_residual_deg'];
       $('encoderRef' + pose + i).textContent = Number.isFinite(measured) ? `实测 ${displayDegrees(measured)}` +
         (Number.isFinite(error) ? `，差 ${displayDegrees(error)}` : '') : '';
@@ -267,7 +319,7 @@ function renderEncoderPanel() {
     const valid = Number.isFinite(row.lower_deg) && Number.isFinite(row.upper_deg);
     $('encoderRange' + i).textContent = valid ? `${displayDegrees(row.lower_deg)} ～ ${displayDegrees(row.upper_deg)}` : '—';
     const notes = [];
-    const expected = row.expected_c_direction ?? (slots.B && dirs[i] ? -dirs[i] : null);
+    const expected = row.expected_c_direction;
     if (expected && ['missing_c', 'same_side', 'duplicate_endpoints'].includes(row.status)) {
       notes.push('C 预期' + (expected > 0 ? '正侧' : '负侧') + (row.status === 'missing_c' ? '或零位' : ''));
     }
@@ -276,15 +328,20 @@ function renderEncoderPanel() {
     $('encoderIssue' + i).textContent = notes.filter(Boolean).join('。');
     if (valid) ready++;
   });
-  const conflict = directionConflict(directionDraft), locked = !workbenchOnline || threeBusy || !capable;
-  $('saveDirections').disabled = locked || !slots.B || !!conflict || (!directionDraft && (savedDirections() !== null || !dirs.some(Boolean)));
-  $('exportEncoder').disabled = locked || !slots.A || !slots.B || !slots.C || !!directionDraft;
-  $('discardDirections').hidden = !directionDraft;
+  const conflicts = endSlots.filter(directionConflict);
+  const locked = !workbenchOnline || threeBusy || !capable;
+  $('saveDirections').disabled = locked || !slots.B || conflicts.includes('B') ||
+    (!directionDrafts.B && (savedDirections('B') !== null || !bDirs.some(Boolean)));
+  $('saveCDirections').hidden = $('cDirectionHint').hidden = !showC;
+  $('saveCDirections').disabled = locked || !showC || conflicts.includes('C') || !directionDrafts.C;
+  $('exportEncoder').disabled = locked || !slots.A || !slots.B || (!advanced && !slots.C) || dirty;
+  $('exportEncoder').textContent = advanced && slots.B && !slots.C ? '导出 A/B 零位与方向 JSON' : '导出当前会话编码器 JSON';
+  $('discardDirections').hidden = !dirty;
   $('discardDirections').disabled = threeBusy;
-  const summary = `已选 B 方向 ${dirs.filter(Boolean).length}/${ids.length} · 端点范围齐全 ${ready}/${ids.length}。`;
-  const status = conflict ? '其他页面已修改方向或 B 参考角，请撤销本页编辑后重新核对。' :
-    !capable ? '当前服务仅支持本页预览。' : directionDraft ? '本页方向改动尚未保存。' : '';
-  const origin = directionDraft ? '' : savedDirections() !== null ? '使用已保存的 B 方向。' : dirs.some(Boolean) ? 'B 方向预填自已保存的 B 实测角。' : '';
+  const summary = `方向可确定 ${directionsReady}/${ids.length} · 端点范围 ${ready}/${ids.length}。`;
+  const status = conflicts.length ? `${conflicts.join('、')} 的方向或参考角已在其他页面修改，请撤销本页方向改动后核对。` :
+    !capable ? '当前服务仅支持本页预览。' : dirty ? '本页方向改动尚未保存。' : '';
+  const origin = !directionDrafts.B && savedDirections('B') === null && bDirs.some(Boolean) ? 'B 方向预填自已保存的 B 实测角。' : '';
   $('encoderStatus').textContent = summary + origin + status;
 }
 
@@ -333,16 +390,24 @@ function renderThreePose() {
     ['ssh', 'local'].includes(state.config?.mode) && ids.length === 14 &&
     (['idle', 'released', 'cancelled', 'failed'].includes(hold.phase) ||
      (['holding', 'partial'].includes(hold.phase) && hold.measure_ready));
-  for (const b of document.querySelectorAll('[data-three-capture]')) {
-    const slot = b.dataset.threeCapture;
-    b.disabled = !canRead || (slot !== 'A' && !slots.A);
-    b.textContent = (slots[slot] ? '重采 ' : '采 ') + slot + (slot === 'A' ? ' 零位' : ' 端点');
+  const advanced = supportsDirectionReference(cal);
+  $('directionReferenceIntro').hidden = !advanced;
+  $('legacyEncoderIntro').hidden = advanced;
+  $('bIsEndpoint').disabled = locked;
+  const bPurpose = $('bIsEndpoint').checked ? '端点' : '方向参考';
+  for (const button of document.querySelectorAll('[data-three-capture]')) {
+    const slot = button.dataset.threeCapture;
+    button.disabled = !canRead || (slot !== 'A' && !slots.A);
+    const purpose = slot === 'A' ? '零位' : !advanced ? '端点' : slot === 'B' ? bPurpose : '（选填）';
+    button.textContent = (slots[slot] ? '重采 ' : '采 ') + slot + ' ' + purpose;
   }
-  $('threeSlots').textContent = ['A', 'B', 'C'].map(slot => `${slot} ${slots[slot] ? '已采' : '待采'}`).join('  ·  ');
+  const bLabel = !slots.B ? 'B 待采' : cal.poses.B.is_endpoint === false ? 'B 已采方向参考' : 'B 已采端点';
+  const cLabel = slots.C ? 'C 已采' : advanced ? 'C 选填' : 'C 待采';
+  $('threeSlots').textContent = [slots.A ? 'A 已采' : 'A 待采', bLabel, cLabel].join('  ·  ');
   ids.forEach((_, i) => {
     for (const slot of ['A', 'B', 'C']) {
-      const count = cal.poses?.[slot]?.counts?.[i];
-      $('threeCount' + slot + i).textContent = count == null ? '' : (slot === 'A' ? 'A 计数 ' : '计数 ') + count;
+      const count = singleTurnCount(cal.poses?.[slot]?.counts?.[i]);
+      $('threeCount' + slot + i).textContent = count == null ? '' : (slot === 'A' ? 'A 单圈计数 ' : '单圈计数 ') + count;
     }
   });
   const progress = [], issues = [], missing = [], conflicts = [];
@@ -394,7 +459,7 @@ function renderThreePose() {
       const row = body.insertRow();
       const sign = joint.sign === 1 ? '增' : joint.sign === -1 ? '减' : '待定';
       const fit = `${sign} / ${number(joint.max_error_deg, 2)}°` + (joint.fit_ok ? '' : ' · 待复测');
-      for (const text of [joint.id, joint.zero_count, `${number(joint.lower_deg, 2)} ～ ${number(joint.upper_deg, 2)}`, fit]) row.insertCell().textContent = text;
+      for (const text of [joint.id, singleTurnCount(joint.zero_count), `${number(joint.lower_deg, 2)} ～ ${number(joint.upper_deg, 2)}`, fit]) row.insertCell().textContent = text;
     }
   }
 }
@@ -417,10 +482,11 @@ function render(next) {
   }
   state = next;
   $('servoModeStatus').textContent = state.servo_calibration
-    ? '舵机标定模式 · 多圈行程，移动机身可继续保持'
+    ? '舵机标定模式 · 支持多圈计数，保持和回位时关闭行程与 IMU 运动保护'
     : '常规模式 · 单圈行程，启用机身运动保护';
   referenceFields();
-  const p = state.profile, d = state.diagnostics, s = state.latest, busy = state.job?.state === 'running';
+  const imuUnavailable = state.connected && !!state.imu_error;
+  const p = state.profile, d = state.diagnostics, s = imuUnavailable ? null : state.latest, busy = state.job?.state === 'running';
   const key = JSON.stringify(p);
   if (key !== profileKey) { samples = []; since = 0; profileKey = key; }
   const demo = state.config?.mode === 'demo';
@@ -447,7 +513,7 @@ function render(next) {
   $('dot').className = state.connected ? 'good' : state.error ? 'bad' : '';
   const sourceName = simulation ? 'MuJoCo 仿真' : demo ? '演示数据' :
     state.config?.mode === 'ssh' ? 'SSH 实机 IMU' : '本机实机 IMU';
-  $('connection').textContent = state.connected ? sourceName + ' · 已连接' : '未连接';
+  $('connection').textContent = imuUnavailable ? '设备已连接 · IMU 暂不可用' : state.connected ? sourceName + ' · 已连接' : '未连接';
   $('identity').textContent = state.identity ? `WHO_AM_I 0x${state.identity.who_am_i.toString(16)} · rev 0x${state.identity.revision.toString(16)}` : '';
   $('connect').disabled = state.connected || busy;
   $('new').disabled = state.connected || busy;
@@ -459,11 +525,12 @@ function render(next) {
   const servoPassed = p.quality?.servo_calibration?.holdout?.passed === true;
   const customServo = !simulation && !demo && !!state.three_pose?.poses?.A;
   const enc = state.three_pose?.encoder_result;
-  const servoComplete = customServo ? enc?.all_ranges_ready === true : servoPassed;
+  const referenceOnly = state.three_pose?.poses?.B?.is_endpoint === false;
+  const servoComplete = customServo ? (referenceOnly ? enc?.all_directions_ready : enc?.all_ranges_ready) === true : servoPassed;
   let servoProgress = `舵机 ${servoPassed ? '已验证' : '未验证'}（模型映射）`;
   if (customServo) {
-    servoProgress = enc ? `舵机端点范围 ${enc.joints.filter(row => row.status === 'ok').length}/${enc.joints.length}`
-      : `舵机已采姿态 ${Object.keys(state.three_pose.poses).length}/3`;
+    servoProgress = enc ? `舵机方向 ${enc.directions_ready_count ?? enc.joints.filter(directionReady).length}/${enc.joints.length} · 范围 ${enc.joints.filter(row => row.status === 'ok').length}/${enc.joints.length}` :
+      `舵机已采姿态 ${Object.keys(state.three_pose.poses).length}/3`;
   }
   const flags = {connect: state.connected, gyro: p.calibrated.gyro, accel: p.calibrated.accel,
     mount: p.calibrated.mount, verify: state.verification.at(-1)?.passed, servo: servoComplete};
@@ -471,21 +538,24 @@ function render(next) {
   const imuComplete = Object.values(p.calibrated).filter(Boolean).length;
   $('stepProgress').textContent = `IMU ${imuComplete}/3 · ${servoProgress} · ${state.recorded_samples} 个样本`;
   $('frameLabel').textContent = p.calibrated.mount ? '机体坐标 · 已校正' : '传感器坐标';
-  document.querySelectorAll('[data-capture], .face, #captureMount, #captureVerify').forEach(b => { b.disabled = !state.connected || busy; });
+  document.querySelectorAll('[data-capture], .face, #captureMount, #captureVerify').forEach(b => { b.disabled = !state.connected || imuUnavailable || busy; });
   $('solveMount').disabled = busy || state.mount.length < 6;
   $('undoMount').disabled = busy || !state.mount.length;
-  $('freshness').textContent = s ? `计数 ${s.timestamp_count} · ${number(d.age_s, 2)} s 前` : '等待样本';
+  $('freshness').textContent = imuUnavailable ? 'IMU 暂不可用' : s ? `计数 ${s.timestamp_count} · ${number(d.age_s, 2)} s 前` : '等待样本';
   if (s) {
     const c = state.corrected;
     $('accel').textContent = values(c.acceleration_m_s2);
     $('gyro').textContent = values(c.angular_velocity_rad_s);
     $('health').textContent = `${number(s.temperature_c, 2)} °C / ${number(d.effective_hz, 1)} Hz`;
+  } else {
+    $('accel').textContent = $('gyro').textContent = $('health').textContent = '—';
   }
   const warnings = [];
   if (state.error) warnings.push(state.error);
+  if (imuUnavailable) warnings.push('IMU 采样暂停：' + state.imu_error);
   if (demo) warnings.push('离线演示 · 参数不能用于实机');
-  if (d.age_s !== null && d.age_s > .5) warnings.push('数据已过期，请检查连接。');
-  if (d.constant_raw) warnings.push('六轴原始值完全固定：拒绝标定，请检查采样来源。');
+  if (!imuUnavailable && d.age_s !== null && d.age_s > .5) warnings.push('数据已过期，请检查连接。');
+  if (!imuUnavailable && d.constant_raw) warnings.push('六轴原始值完全固定：拒绝标定，请检查采样来源。');
   if (!p.calibrated.mount) warnings.push('当前曲线为传感器坐标，尚未校正到机体坐标。');
   $('warning').textContent = warnings.join(' ');
   if (busy) message(`正在采集 ${state.job.kind}，请保持静止…`);
@@ -550,7 +620,7 @@ function render(next) {
   for (const pose of ['A','B','C']) {
     const saved = state.servo_poses[pose];
     const draft = state.hold_drafts?.[pose];
-    $('servoPositions'+pose).value = (draft?.counts || saved?.counts || []).join(', ');
+    $('servoPositions'+pose).value = (draft?.counts || saved?.counts || []).map(singleTurnCount).join(', ');
     $('servoSnapshot'+pose).textContent = draft ? '保存角度并配对已记录的反馈 ' + pose :
       (simulation ? '采集仿真姿态 ' : '采集卸力姿态 ') + pose;
     $('servoSnapshot'+pose).disabled = !state.connected || demo || busy || (!draft && holding) || (pose === 'C' && !mapping.length);
@@ -585,7 +655,12 @@ function render(next) {
     `Axeva CAD · ${state.model.cad_archive_sha256.slice(0, 12)} · ${state.model.visuals.length} 个装配件` : state.model ? `MODEL ${state.model.sha256.slice(0, 16)} · 拖动旋转，双击复位` : '模型未加载，可继续使用夹具参考标定';
   if (!state.model) $('modelLoading').textContent = '模型未加载；默认模型需先运行 git submodule update --init --recursive';
   $('audit').textContent = JSON.stringify({device: p.device_label, demo: p.demo, metadata: state.metadata, calibrated: p.calibrated, raw_acceleration_counts: s?.raw_acceleration, raw_angular_velocity_counts: s?.raw_angular_velocity, acceleration_m_s2: s?.acceleration_m_s2, angular_velocity_rad_s: s?.angular_velocity_rad_s, sensor_frame: 'sensor', corrected_frame: p.calibrated.mount ? 'body' : 'sensor', recorded: state.recorded_samples, recording_limit: state.recording_limit}, null, 2);
-  for (const sample of state.chart) if (sample.seq > since) { samples.push(sample); since = sample.seq; }
+  if (imuUnavailable) {
+    samples = [];
+    if (state.chart.length) since = state.chart.at(-1).seq;
+  } else {
+    for (const sample of state.chart) if (sample.seq > since) { samples.push(sample); since = sample.seq; }
+  }
   samples = samples.slice(-300);
   drawChart();
   const model = state.model;
@@ -664,7 +739,7 @@ async function submitRecall(request) {
 $('holdRecall').onclick = async () => {
   const request = recallRequest();
   if (!request || recallDraft) return;
-  if (request.rearm_released) {
+  if (request.run_id) {
     recallDraft = request;
     render(state);
     return;
@@ -712,11 +787,12 @@ for (const button of document.querySelectorAll('[data-three-capture]')) {
   button.onclick = async () => {
     if (button.disabled) return;
     const pose = button.dataset.threeCapture, sample_ids = threeIds();
-    const warning = {A: '重采 A 会清空 B、C 的采样、B 方向、实测角和计算结果。继续？',
+    const warning = {A: '重采 A 会清空 B、C 的采样、方向、实测角和计算结果。继续？',
       B: '重采 B 会替换 B 计数，清空 B 方向、B 实测角和上次计算结果。继续？',
-      C: '重采 C 会替换 C 计数，清空旧流程的 C 实测角，并按新端点重新计算范围。继续？'}[pose];
+      C: '重采 C 会替换 C 计数，清空 C 方向核对和手量角。继续？'}[pose];
     if (sample_ids[pose] && !window.confirm(warning)) return;
     const data = {pose, port: $('servoPort').value, sample_ids};
+    if (pose === 'B' && supportsDirectionReference(state.three_pose)) data.is_endpoint = $('bIsEndpoint').checked;
     if (holdPhases.includes(state.pose_hold?.phase)) data.run_id = state.pose_hold.run_id;
     if (await threeAction('/api/three-pose-capture', data)) message(`已读取姿态 ${pose} 的编码器反馈`);
   };
@@ -745,18 +821,25 @@ $('threeReload').onclick = () => {
 $('threeSolve').onclick = async () => {
   if (!$('threeSolve').disabled && await threeAction('/api/three-pose-solve', {sample_ids: threeIds()})) message('自定坐标标定已计算');
 };
-$('discardDirections').onclick = () => { directionDraft = null; renderEncoderPanel(); };
-$('saveDirections').onclick = async () => {
-  if ($('saveDirections').disabled || !Object.hasOwn(state.three_pose, 'encoder_result')) return;
-  const draft = directionDraft ?? beginDirectionDraft();
-  if (directionConflict(draft)) return;
-  const data = {sample_ids: threeIds(), directions: draft.values.slice(), previous_directions: draft.previous};
-  if (draft.previous === null) data.previous_b_angles_deg = draft.references;
-  if (await threeAction('/api/three-pose-directions', data)) {
-    if (directionDraft === draft) directionDraft = null;
-    message('B 转动方向已保存'); await poll();
-  }
-};
+$('bIsEndpoint').onchange = renderThreePose;
+$('discardDirections').onclick = () => { directionDrafts.B = directionDrafts.C = null; renderEncoderPanel(); };
+for (const pose of endSlots) {
+  const button = $(pose === 'B' ? 'saveDirections' : 'saveCDirections');
+  button.onclick = async () => {
+    if (button.disabled || !Object.hasOwn(state.three_pose, 'encoder_result')) return;
+    const draft = directionDrafts[pose] ?? beginDirectionDraft(pose);
+    if (directionConflict(pose)) return;
+    const data = {pose, sample_ids: threeIds(), directions: draft.values.slice(), previous_directions: draft.previous};
+    if (draft.previous === null) {
+      data.previous_angles_deg = draft.references;
+      if (pose === 'B') data.previous_b_angles_deg = draft.references;
+    }
+    if (await threeAction('/api/three-pose-directions', data)) {
+      if (directionDrafts[pose] === draft) directionDrafts[pose] = null;
+      message(pose + ' 转动方向已保存'); await poll();
+    }
+  };
+}
 $('exportEncoder').onclick = () => {
   if (!$('exportEncoder').disabled && Object.hasOwn(state.three_pose, 'encoder_result')) window.location.href = '/api/export/three-pose-encoder';
 };
@@ -827,6 +910,7 @@ function showEncoderPreview(data, source) {
     throw Error('请选择工作台导出的 14 轴编码器 JSON。');
   }
   const complete = data.joints.filter(row => row.status === 'ok').length;
+  const directions = data.joints.filter(directionReady).length;
   const updated = new Set(Object.values(data.poses || {}).flatMap(pose =>
     Object.keys(pose?.provenance?.per_axis_evidence || {})));
   $('previewRows').replaceChildren();
@@ -836,14 +920,16 @@ function showEncoderPreview(data, source) {
     const detail = document.createElement('small');
     detail.textContent = joint.joint + (updated.has(String(joint.id)) ? ' · 单轴重测' : '');
     name.append(detail);
-    row.insertCell().textContent = joint.zero_count ?? '—';
+    for (const count of [joint.zero_count, joint.b_count, joint.c_count]) {
+      row.insertCell().textContent = singleTurnCount(count) ?? '—';
+    }
     row.insertCell().textContent = joint.sign === 1 ? '+1' : joint.sign === -1 ? '−1' : '—';
     row.insertCell().textContent = joint.status === 'ok' ? displayDegrees(joint.lower_deg) + ' ～ ' + displayDegrees(joint.upper_deg)
       : directionStatus[joint.status] || '待核对';
   }
   $('previewTable').hidden = false;
   $('encoderPreviewStatus').textContent = source + ' · ' + (data.identity?.device_label || '设备未标注') +
-    ' · ' + complete + '/14 轴已有范围。角度相对 A。';
+    ' · 方向 ' + directions + '/14 · 范围 ' + complete + '/14。角度相对 A。';
 }
 
 async function loadRepoArchive() {
@@ -905,10 +991,14 @@ function connectionFields() {
   $('hostField').hidden = $('mode').value !== 'ssh';
   $('probeField').hidden = $('mode').value === 'demo';
   const mode = $('mode').value;
-  $('connect').innerHTML = mode === 'demo' ? '启动开发演示 <span>→</span>' :
+  const servoConnection = state?.servo_calibration && ['local', 'ssh'].includes(mode);
+  $('connect').innerHTML = servoConnection ? '连接 AX 标定设备 <span>→</span>' :
+    mode === 'demo' ? '启动开发演示 <span>→</span>' :
     mode === 'mujoco' ? '连接 MuJoCo 仿真 <span>→</span>' :
     mode === 'local' ? '连接此 AX650N 的 IMU <span>→</span>' : '连接 SSH 目标 IMU <span>→</span>';
-  $('connectionHint').textContent = mode === 'local'
+  $('connectionHint').textContent = servoConnection
+    ? '连接后可进入「05 舵机标定」。IMU 可用时同时采集六轴数据。'
+    : mode === 'local'
     ? '工作台运行在 AX650N 上时选此项。采集调用本机 /root/axeva_fw/bin/imu-probe。'
     : mode === 'ssh'
       ? '只在工作台运行于另一台 Linux 电脑且已配置免密 SSH 时使用。'
@@ -941,7 +1031,7 @@ async function captureServoSnapshot(pose) {
     pose, ids, angles_rad: angles, port: $('servoPort').value, hold_sample_id: state.hold_drafts?.[pose]?.sample_id
   });
   if (snapshot) {
-    $('servoPositions' + pose).value = snapshot.snapshot.positions.join(', ');
+    $('servoPositions' + pose).value = snapshot.snapshot.positions.map(singleTurnCount).join(', ');
     message('姿态 ' + pose + ' 的实测角度和编码器反馈已保存');
   }
 }

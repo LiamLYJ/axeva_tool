@@ -73,6 +73,7 @@ class Session:
         self.thread = None
         self.stop = threading.Event()
         self.connected = False
+        self.imu_error = ''
         self.error = ''
         self.config = None
         self.identity = None
@@ -142,6 +143,7 @@ class Session:
                 self.connected = True
                 self.connected_at = time.monotonic()
                 self.pose_hold = dict(phase='idle')
+                self.imu_error = 'IMU 暂不可用' if identity is None else ''
                 self.stop = threading.Event()
                 self.thread = threading.Thread(target=self._sample_loop, daemon=True)
                 self.thread.start()
@@ -151,9 +153,17 @@ class Session:
     def _sample_loop(self):
         deadline = time.monotonic()
         previous = None
+        servo_only_ok = self.servo_calibration and self.config['mode'] in ('local', 'ssh')
         try:
             while not self.stop.is_set():
                 sample = self.backend.sample()
+                if servo_only_ok and sample.get('imu_error'):
+                    with self.condition:
+                        self.imu_error = sample['imu_error']
+                        self.pose_hold = sample['pose_hold']
+                        self.condition.notify_all()
+                    self.stop.wait(.05)
+                    continue
                 for key in ('acceleration_m_s2', 'angular_velocity_rad_s'):
                     vector(sample[key])
                 for key in ('raw_acceleration', 'raw_angular_velocity'):
@@ -163,11 +173,19 @@ class Session:
                 if type(count) is not int or not 0 <= count < 1 << 24:
                     raise ValueError('传感器计数无效')
                 if previous is not None and not 0 < (count-previous) % (1 << 24) < 1 << 23:
-                    raise ValueError('重复或逆序的传感器计数，停止采样')
+                    if not servo_only_ok:
+                        raise ValueError('重复或逆序的传感器计数，停止采样')
+                    previous = count
+                    with self.condition:
+                        self.imu_error = '重复或逆序的 IMU 计数，等待下一有效样本'
+                        self.pose_hold = sample['pose_hold']
+                        self.condition.notify_all()
+                    continue
                 if not math.isfinite(sample['temperature_c']):
                     raise ValueError('温度值无效')
                 previous = count
                 with self.condition:
+                    self.imu_error = ''
                     self.sequence += 1
                     hold = sample.pop('pose_hold', None)
                     if hold is not None:
@@ -228,6 +246,8 @@ class Session:
             while True:
                 if not self.connected or self.stop.is_set():
                     raise ValueError('采集期间连接断开')
+                if self.imu_error:
+                    raise ValueError(self.imu_error)
                 result = [s for s in self.history if s['seq'] > start]
                 if len(result) >= number:
                     return copy.deepcopy(result[:number])
@@ -243,6 +263,8 @@ class Session:
             with self.lock:
                 if not self.connected:
                     raise ValueError('请先连接设备')
+                if self.imu_error:
+                    raise ValueError(self.imu_error)
                 kind = request.get('kind')
                 if kind not in ('gyro', 'face', 'mount', 'verify'):
                     raise ValueError('无效采集类型')
@@ -359,14 +381,21 @@ class Session:
                           offset_bytes=snapshot_offsets(snapshot))
             has_three_poses = bool(self.captures.get('three_pose', {}).get('poses'))
 
-        if not any(k in request for k in ('run_id', 'rearm_released', 'release_tokens')):
+        if not any(k in request for k in ('run_id', 'rearm_released', 'release_tokens', 'hold_token')):
             return backend.request('hold-recall', **target)
         run_id, tokens = request.get('run_id'), request.get('release_tokens')
-        if (request.get('rearm_released') is not True or not isinstance(run_id, str) or not run_id
-                or not isinstance(tokens, dict) or not tokens or not set(tokens) <= {str(i) for i in ids}
+        if (not isinstance(run_id, str) or not run_id or not isinstance(tokens, dict)
+                or request.get('rearm_released') is not bool(tokens) or not set(tokens) <= {str(i) for i in ids}
                 or any(not isinstance(v, str) or not v for v in tokens.values())):
-            raise ValueError('请核对本轮已卸力的关节，并确认全部 14 轴将加力回位')
-        # The UART owner compares the entire release-token map under its hold lock.
+            raise ValueError('请核对本轮保持和卸力状态，并确认 14 轴回位')
+        if not tokens:
+            token = request.get('hold_token')
+            if not isinstance(token, str) or not token:
+                raise ValueError('请重新确认当前整机保持姿态')
+            target['hold_token'] = token
+        elif 'hold_token' in request:
+            raise ValueError('卸力状态已变更，请重新确认')
+        # The UART owner rechecks these tokens against live feedback under its hold lock.
         return backend.request('hold-recall-live', **target, run_id=run_id, release_tokens=tokens,
                                confirmed=True, sample_id=saved['sample_id'],
                                target_source='three_pose' if has_three_poses else 'legacy')
@@ -546,7 +575,9 @@ class Session:
                 poses = self._three_pose_slots(request)
                 slot, port, run_id = request.get('pose'), request.get('port', '/dev/ttyS1'), request.get('run_id')
                 if slot not in ('A', 'B', 'C') or (slot != 'A' and 'A' not in poses):
-                    raise ValueError('请先采集零位 A，再采集端点 B、C')
+                    raise ValueError('请先采集零位 A，再采集 B 或 C')
+                if 'is_endpoint' in request and (slot != 'B' or type(request['is_endpoint']) is not bool):
+                    raise ValueError('is_endpoint 仅用于 B，须为布尔值')
                 if not self.connected or self.config['mode'] not in ('ssh', 'local') or not self.model:
                     raise ValueError('请先连接实机并加载关节模型')
                 if not isinstance(port, str) or not port.startswith('/dev/'):
@@ -575,6 +606,8 @@ class Session:
             sample = dict(sample_id=uuid.uuid4().hex, time=time.time(), identity=identity,
                           counts=fb['positions'], feedback=fb,
                           angles_deg=([0]*len(ids) if slot == 'A' else [None]*len(ids)))
+            if slot == 'B':
+                sample['is_endpoint'] = request.get('is_endpoint', True)
             with self.lock:
                 if backend is not self.backend or self.stop.is_set() or not self.connected:
                     raise ValueError('采集期间连接断开')
@@ -611,14 +644,18 @@ class Session:
         try:
             with self.lock:
                 poses = self._three_pose_slots(request)
-                b = poses.get('B')
-                if b is None:
-                    raise ValueError('请先采集姿态 B')
-                if ('previous_directions' not in request or request['previous_directions'] != b.get('directions')
-                        or ('directions' not in b and request.get('previous_b_angles_deg') != b['angles_deg'])):
-                    raise ValueError('B 的方向或参考角已在其他页面更新，请刷新后核对')
-                directions = three_pose.checked_directions(request.get('directions'))
-                updated = dict(poses, B=dict(b, directions=directions))
+                slot = request.get('pose', 'B')
+                if slot not in ('B', 'C') or slot not in poses:
+                    raise ValueError('请先采集相应的 B 或 C 姿态')
+                capture = poses[slot]
+                previous_angles = request.get('previous_angles_deg')
+                if slot == 'B' and 'previous_angles_deg' not in request:
+                    previous_angles = request.get('previous_b_angles_deg')
+                if ('previous_directions' not in request or request['previous_directions'] != capture.get('directions')
+                        or ('directions' not in capture and previous_angles != capture['angles_deg'])):
+                    raise ValueError(f'{slot} 的方向或参考角已在其他页面更新，请刷新后核对')
+                directions = three_pose.checked_directions(request.get('directions'), slot)
+                updated = {**poses, slot: dict(capture, directions=directions)}
                 self._save_three_pose(updated, self.captures['three_pose'].get('result'))
                 return dict(directions=directions)
         finally:
@@ -627,16 +664,18 @@ class Session:
     def export_three_pose_encoder(self):
         with self.lock:
             poses = self.captures.get('three_pose', {}).get('poses', {})
-            if set(poses) != {'A', 'B', 'C'}:
-                raise ValueError('请先采集 A、B、C 三个位姿')
-            return copy.deepcopy(dict(three_pose.encoder_result(poses), session_id=self.session_id, poses=poses))
+            if 'A' not in poses or 'B' not in poses:
+                raise ValueError('请先采集 A 和 B')
+            return copy.deepcopy(dict(three_pose.encoder_result(poses), session_id=self.session_id,
+                                      poses=three_pose.poses_for_export(poses)))
 
     def export_three_pose(self):
         with self.lock:
             section = self.captures.get('three_pose', {})
             if not section.get('result'):
                 raise ValueError('请先计算三姿态标定结果')
-            return copy.deepcopy(dict(section['result'], session_id=self.session_id, poses=section['poses']))
+            return copy.deepcopy(dict(section['result'], session_id=self.session_id,
+                                      poses=three_pose.poses_for_export(section['poses'])))
 
     def _range_mapping(self):
         cal = self.profile['quality'].get('servo_calibration') or {}
@@ -1047,14 +1086,16 @@ class Session:
                                        (tuple(s['raw_acceleration']), tuple(s['raw_angular_velocity'])) for s in recent}) == 1)
             section = self.captures.get('three_pose', {})
             poses = section.get('poses', {})
-            return dict(connected=self.connected, error=self.error, config=self.config, identity=self.identity,
+            return dict(connected=self.connected, error=self.error, imu_error=self.imu_error if self.connected else '',
+                        config=self.config, identity=self.identity,
                         metadata=self.metadata, demo_enabled=self.demo_enabled, servo_calibration=self.servo_calibration,
                         mujoco_enabled=self.mujoco_enabled, local_enabled=sys.platform.startswith('linux'),
                         servo_poses={c['pose']: dict(angles=c['angles_rad'], counts=c['snapshot']['positions'])
                                      for c in self.captures['servo_snapshots']},
                         recall_targets={slot: target['sample_id'] for slot in ('A', 'B', 'C')
                                         if (target := self._recall_target(slot))},
-                        three_pose=dict(poses={k: {f: v[f] for f in ('sample_id', 'counts', 'angles_deg', 'directions')
+                        three_pose=dict(supports_direction_reference=True,
+                                        poses={k: {f: v[f] for f in ('sample_id', 'counts', 'angles_deg', 'directions', 'is_endpoint')
                                                     if f in v} for k, v in poses.items()},
                                         result=copy.deepcopy(section.get('result')),
                                         encoder_result=three_pose.encoder_result(poses) if poses else None),

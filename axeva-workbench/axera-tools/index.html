@@ -67,15 +67,21 @@
           <div id="holdStatus" role="status" class="result"></div>
         </div>
         <section id="threePosePanel" hidden>
-          <h3>自定零位与活动范围</h3>
-          <p>采 A 作为各关节的 0°。摆到一侧端点采 B，逐轴选择 B 的正负。再摆到另一侧端点采 C，单侧关节可摆回 A。工作台按实际计数差计算两端角度，每圈 4096 计数。</p>
-          <p class="hint">采集只读当前编码器。手扶停稳后再采，双腿同时内收时按实物避让。导出的角度采用你的零位，用于 ONNX 前需要与模型坐标对齐。</p>
-          <div class="three-captures"><button data-three-capture="A" disabled>采 A 零位</button><button data-three-capture="B" disabled>采 B 端点</button><button data-three-capture="C" disabled>采 C 端点</button></div>
+          <h3>自定零位与方向</h3>
+          <div id="directionReferenceIntro" hidden>
+            <p>把机器人摆到你定义的 HOME，采 A 作为全轴 0°。再摆一个能看清各关节转动方向的姿态，采 B，逐轴选相对 A 的正负并保存。工作台按每圈 4096 计数换算角度。</p>
+            <label class="confirm"><input id="bIsEndpoint" type="checkbox"><span>本次采 B 时，所有关节都已摆到一侧行程端点</span></label>
+            <p class="hint">只标零位和方向时可直接导出 A/B。测行程时，勾选上项再采 B，然后摆到另一端采 C。单侧关节可回到 A，双腿内收时按实物避让。</p>
+          </div>
+          <p id="legacyEncoderIntro">采 A 定义 0°，摆到两侧端点分别采 B、C，逐轴保存 B 相对 A 的正负。当前服务以三姿态导出范围。</p>
+          <div class="three-captures"><button data-three-capture="A" disabled>采 A 零位</button><button data-three-capture="B" disabled>采 B 方向参考</button><button data-three-capture="C" disabled>采 C（选填）</button></div>
           <div id="threeSlots" class="result"></div>
-          <table class="three-table encoder-table"><caption>当前会话 · 相对 A 的编码器结果</caption><thead><tr><th scope="col">舵机 / B 方向</th><th scope="col">B、C 角度</th><th scope="col">端点范围</th></tr></thead><tbody id="encoderRows"></tbody></table>
-          <p class="hint">B 方向中的“正向”和“负向”由你定义。两端覆盖零位且 A 到 B 变化至少 8 计数时才列出范围。较小位移的方向仅供参考。“差”是 B 编码器角减去已保存的 B 实测角。</p>
-          <div class="two-columns actions"><button id="saveDirections" disabled>保存 B 方向</button><button id="exportEncoder" class="secondary" disabled>导出当前会话编码器 JSON</button></div>
-          <button id="discardDirections" class="secondary full" hidden>撤销本页方向改动</button>
+          <table class="three-table encoder-table"><caption>当前会话 · 相对 A 的编码器结果</caption><thead><tr><th scope="col">舵机 / 方向</th><th scope="col">零位 / 编码器角度</th><th scope="col">端点范围</th></tr></thead><tbody id="encoderRows"></tbody></table>
+          <p class="hint">按关节实际转动选 B 的正负。A 到 B 至少移动 8 个计数才确认该轴方向。可选填 B 手量角核对误差。</p>
+          <p id="cDirectionHint" class="hint" hidden>C 的方向可选填正、负或零，和编码器算出的方向核对。选“自动”沿用编码器结果。</p>
+          <div class="two-columns actions"><button id="saveDirections" disabled>保存 B 方向</button><button id="saveCDirections" hidden disabled>保存 C 方向核对</button></div>
+          <button id="exportEncoder" class="secondary full" disabled>导出当前会话编码器 JSON</button>
+          <button id="discardDirections" class="secondary full" hidden>撤销本页未保存的方向</button>
           <p id="encoderStatus" class="hint"></p>
           <button id="viewArchivedEncoder" class="secondary full">查看已归档的舵机结果</button>
           <details id="bReferencePanel"><summary>用 B 实测角核对幅度（选填）</summary>
@@ -90,7 +96,7 @@
           <button data-three-save="C" class="secondary full" disabled>保存旧流程 C 实测角</button><p id="threeDraftStatus" class="hint"></p>
           <button id="threeSolve" class="primary full" disabled>计算零位和活动范围</button>
           <div id="threeStatus" class="result" role="status"></div>
-          <table id="threeResult" class="three-table" hidden><caption>自定坐标结果</caption><thead><tr><th scope="col">ID</th><th scope="col">零位计数</th><th scope="col">实测范围（°）</th><th scope="col">计数方向 / 最大误差</th></tr></thead><tbody id="threeResultRows"></tbody></table>
+          <table id="threeResult" class="three-table" hidden><caption>自定坐标结果</caption><thead><tr><th scope="col">ID</th><th scope="col">A 单圈计数</th><th scope="col">实测范围（°）</th><th scope="col">计数方向 / 最大误差</th></tr></thead><tbody id="threeResultRows"></tbody></table>
           <button id="threeExport" class="secondary full" disabled>导出实测角标定 JSON</button>
           </details>
         </section>
@@ -102,13 +108,13 @@
           <p>在同一稳定姿态量角或拍照，再点“记录当前 14 轴反馈”。卸力后可填写该姿态的角度。</p>
         </div>
         <label>A · 初始姿态（按上方顺序输入14个角度）<textarea id="servoAnglesA" placeholder="单位 rad，以空格或逗号分隔"></textarea></label>
-        <button id="servoSnapshotA" class="secondary full">采集姿态 A</button><label>A 编码器计数<input id="servoPositionsA" readonly></label>
+        <button id="servoSnapshotA" class="secondary full">采集姿态 A</button><label>A 单圈计数<input id="servoPositionsA" readonly></label>
         <label>B · 方向参考姿态（按上方顺序输入14个角度）<textarea id="servoAnglesB" placeholder="单位 rad，以空格或逗号分隔"></textarea></label>
-        <button id="servoSnapshotB" class="secondary full">采集姿态 B</button><label>B 编码器计数<input id="servoPositionsB" readonly></label>
+        <button id="servoSnapshotB" class="secondary full">采集姿态 B</button><label>B 单圈计数<input id="servoPositionsB" readonly></label>
         <label class="confirm"><input type="checkbox" id="servoReferenceConfirmed">确认参考角度及关节顺序</label>
         <button id="solveServoZero" class="primary full">求解零位和方向</button>
         <label>C · 独立验证姿态（按上方顺序输入14个角度）<textarea id="servoAnglesC" placeholder="单位 rad，以空格或逗号分隔"></textarea></label>
-        <button id="servoSnapshotC" class="secondary full">采集并验证姿态 C</button><label>C 编码器计数<input id="servoPositionsC" readonly></label>
+        <button id="servoSnapshotC" class="secondary full">采集并验证姿态 C</button><label>C 单圈计数<input id="servoPositionsC" readonly></label>
         <div id="servoCalibrationResult" class="result">尚未求解</div><div id="servoErrors" class="result"></div>
         <h3>手动端点 · 活动范围</h3>
         <p>通过 C 验证后，支撑机身并保持卸力。按模型角从小到大分别摆到两个端点，停稳后读取。只采与标定零位相同的单圈计数分支，避开机械碰撞。</p>
@@ -130,7 +136,7 @@
         <details id="encoderPreview" open>
           <summary>查看舵机标定结果</summary>
           <p id="encoderPreviewStatus" class="result" role="status"></p>
-          <table id="previewTable" class="three-table" hidden><thead><tr><th scope="col">关节</th><th scope="col">零位计数</th><th scope="col">方向</th><th scope="col">范围（°）</th></tr></thead><tbody id="previewRows"></tbody></table>
+          <table id="previewTable" class="three-table" hidden><thead><tr><th scope="col">关节</th><th scope="col">A 单圈计数</th><th scope="col">B 单圈计数</th><th scope="col">C 单圈计数</th><th scope="col">方向</th><th scope="col">范围（°）</th></tr></thead><tbody id="previewRows"></tbody></table>
           <div class="export-actions">
             <label class="file button secondary">查看本地编码器 JSON<input id="previewFile" type="file" accept=".json,application/json"></label>
             <button id="restoreRepo" class="secondary" hidden>返回仓库结果</button>

@@ -121,6 +121,10 @@ FLOW = r"""
     if (row(joint)?.cells[1].textContent !== String(joint.zero_count) || $('repoEncoder').hidden) {
       throw Error('archived servo result missing');
     }
+    for (const [id, expected] of [[11, [167, 4081, 453]], [12, [16, 3537, 105]], [13, [58, 353, 2859]]]) {
+      const cells = row({id}).cells;
+      if (!expected.every((value, i) => cells[i + 1].textContent === String(value))) throw Error('archived A/B/C phases');
+    }
     const other = structuredClone(repoEncoder);
     other.joints.find(j => j.id === joint.id).zero_count++;
     const input = $('previewFile'), chosen = new DataTransfer();
@@ -132,7 +136,7 @@ FLOW = r"""
     if (row(joint).cells[1].textContent !== String(joint.zero_count)) throw Error('archive restore');
   }
   step('connect');
-  if (document.getElementById('mode').value !== 'local') throw Error('AX Linux must default to local hardware');
+  if (document.getElementById('mode').value !== (state.local_enabled ? 'local' : 'ssh')) throw Error('unexpected default hardware source');
   document.getElementById('mode').value = 'demo';
   document.getElementById('mode').dispatchEvent(new Event('change', {bubbles: true}));
   click('connect'); await wait(() => state.connected, 'demo connect');

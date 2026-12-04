@@ -1,4 +1,4 @@
-"""Operator-defined joint zero and measured travel from three whole-body snapshots."""
+"""Operator-defined joint zero and direction, with optional measured travel."""
 import math
 
 from model import NAMES, SERVO_ZERO_TOLERANCE_COUNTS, SUGGESTED_IDS
@@ -7,14 +7,18 @@ COUNTS_PER_TURN = 4096
 WEAK_B_DISPLACEMENT_COUNTS = 8
 
 
-def checked_directions(values):
+def checked_directions(values, pose='B'):
+    if pose not in ('B', 'C'):
+        raise ValueError('请选择姿态 B 或 C')
+    allowed = (-1, 0, 1) if pose == 'C' else (-1, 1)
     if (not isinstance(values, list) or len(values) != len(NAMES)
-            or any(v is not None and (type(v) is not int or v not in (-1, 1)) for v in values)):
-        raise ValueError('请按关节顺序填写 14 个 B 方向，每轴可选正、负或留空')
+            or any(v is not None and (type(v) is not int or v not in allowed) for v in values)):
+        choices = '正、负、零或留空' if pose == 'C' else '正、负或留空'
+        raise ValueError(f'请按关节顺序填写 14 个 {pose} 方向，每轴可选{choices}')
     return values.copy()
 
 
-def _encoder_status(zero, db, dc, direction):
+def _encoder_status(zero, db, dc, direction, c_check_matches, b_is_endpoint):
     if zero is None:
         return 'missing_a'
     if db is None:
@@ -25,6 +29,10 @@ def _encoder_status(zero, db, dc, direction):
         return 'missing_b_direction'
     if dc is None:
         return 'missing_c'
+    if not c_check_matches:
+        return 'c_direction_mismatch'
+    if not b_is_endpoint:
+        return 'reference_only_b'
     if db == dc:
         return 'duplicate_endpoints'
     if db * dc > 0:
@@ -42,6 +50,11 @@ def _encoder_degrees(delta, sign):
     return delta * sign * 360 / COUNTS_PER_TURN
 
 
+def poses_for_export(poses):
+    return {slot: dict(pose, single_turn_counts=[count % COUNTS_PER_TURN for count in pose['counts']])
+            for slot, pose in poses.items()}
+
+
 def encoder_result(poses):
     """Use signed, multi-turn counts. Manual angle magnitudes are independent comparisons."""
     poses = poses or {}
@@ -49,6 +62,8 @@ def encoder_result(poses):
     blank = [None] * len(NAMES)
     zeros, b_counts, c_counts = (p.get('counts', blank) for p in (a, b, c))
     manual_b, manual_c = (p.get('angles_deg', blank) for p in (b, c))
+    b_is_endpoint = b.get('is_endpoint', True)
+    c_directions = checked_directions(c['directions'], 'C') if 'directions' in c else blank
     if 'directions' in b:
         directions = checked_directions(b['directions'])
         source = 'explicit'
@@ -66,12 +81,14 @@ def encoder_result(poses):
         sign = direction * (1 if db > 0 else -1) if db and direction is not None else None
         b_deg = _encoder_degrees(db, sign)
         c_deg = _encoder_degrees(dc, sign)
-        status = _encoder_status(zero, db, dc, direction)
+        c_check = c_directions[i]
+        c_check_matches = c_check is None or c_deg is None or c_check == (c_deg > 0) - (c_deg < 0)
+        status = _encoder_status(zero, db, dc, direction, c_check_matches, b_is_endpoint)
         lo, hi = sorted((b_deg, c_deg)) if status == 'ok' else (None, None)
         rows.append(dict(id=sid, joint=name, zero_count=zero, a_deg=0. if zero is not None else None,
                          b_count=bc, c_count=cc, b_delta_counts=db, c_delta_counts=dc,
                          b_direction=direction, direction_source=source if direction is not None else None,
-                         expected_c_direction=-direction if direction is not None else None,
+                         expected_c_direction=-direction if direction is not None and b_is_endpoint else None,
                          sign=sign, b_deg=b_deg, c_deg=c_deg,
                          c_magnitude_deg=abs(dc) * 360 / COUNTS_PER_TURN if dc is not None else None,
                          b_residual_deg=b_deg-manual_b[i] if b_deg is not None and manual_b[i] is not None else None,
@@ -79,9 +96,13 @@ def encoder_result(poses):
                          lower_deg=lo, upper_deg=hi, range_rad=[math.radians(lo), math.radians(hi)] if lo is not None else None,
                          weak_b=db is not None and 0 < abs(db) < WEAK_B_DISPLACEMENT_COUNTS,
                          status=status, offset_bytes=offsets[i]))
+        if c_check is not None:
+            rows[-1]['c_direction'] = c_check
+    directions_ready = sum(row['sign'] is not None and not row['weak_b'] for row in rows)
     return dict(schema='axeva_tool.three_pose_encoder_ranges', schema_version=1, reference='operator_zero_at_A',
                 counts_per_turn=COUNTS_PER_TURN, weak_b_displacement_counts=WEAK_B_DISPLACEMENT_COUNTS,
                 identity=a.get('identity'), sample_ids={k: p['sample_id'] for k, p in poses.items() if p},
+                directions_ready_count=directions_ready, all_directions_ready=directions_ready == len(rows),
                 all_ranges_ready=all(row['status'] == 'ok' for row in rows), joints=rows)
 
 
@@ -114,6 +135,8 @@ def solve(poses):
     if set(poses) != {'A', 'B', 'C'}:
         raise ValueError('请先采集 A、B、C 三个位姿')
     a, b, c = (poses[k] for k in 'ABC')
+    if not b.get('is_endpoint', True):
+        raise ValueError('计算活动范围需要将 B 采在行程端点')
     rows = []
     for i, (sid, name) in enumerate(zip(a['feedback']['ids'], NAMES)):
         angles = [p['angles_deg'][i] for p in (b, c)]
