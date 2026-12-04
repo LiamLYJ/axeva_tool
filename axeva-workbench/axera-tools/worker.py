@@ -73,7 +73,8 @@ class PoseHold:
                 recall_words(positions)
             self.status = dict(phase='preparing', run_id=uuid.uuid4().hex, reviews=0,
                                supports_axis_release=False, supports_axis_rehold=False, released_ids=[],
-                               supports_live_recall=False, release_tokens={}, pending_release_id=None, pending_rehold_id=None,
+                               supports_live_recall=False, supports_full_hold_recall=False, hold_token=None,
+                               release_tokens={}, pending_release_id=None, pending_rehold_id=None,
                                ready=False, measure_ready=False)
             self.recall_reference = None
             self.live_recall_stage = self.live_recall_words = None
@@ -113,7 +114,7 @@ class PoseHold:
         if not select.select([], [pipe], [], 0)[1]:
             raise ValueError('板端保持命令通道忙，请重试')
         self.latest = None
-        self.status.update(**pending, ready=False, measure_ready=False, rehold_error='')
+        self.status.update(**pending, hold_token=None, ready=False, measure_ready=False, rehold_error='')
         try:
             pipe.write(command+'\n')
             pipe.flush()
@@ -175,9 +176,15 @@ class PoseHold:
                 raise ValueError('请重新确认本次保持支持将全部关节回到选定姿态')
             released = state.get('released_ids', [])
             tokens = state.get('release_tokens', {})
-            if (state['phase'] != 'partial' or not state.get('measure_ready') or not released
-                    or set(tokens) != {str(sid) for sid in released} or request.get('release_tokens') != tokens):
-                raise ValueError('卸力关节或反馈已变更，请等待稳定后重新确认')
+            if (not state.get('measure_ready') or set(tokens) != {str(sid) for sid in released}
+                    or request.get('release_tokens') != tokens):
+                raise ValueError('关节保持状态或反馈已变更，请等待稳定后重新确认')
+            if released:
+                if state['phase'] != 'partial' or request.get('hold_token') is not None:
+                    raise ValueError('卸力状态已变更，请重新确认')
+            elif (state['phase'] != 'holding' or not state.get('ready') or not state.get('hold_token')
+                    or not state.get('supports_full_hold_recall') or request.get('hold_token') != state['hold_token']):
+                raise ValueError('整机保持姿态已变更，请重新确认')
             pose, source, sample_id = (request.get(key) for key in ('pose', 'target_source', 'sample_id'))
             if (pose not in ('A', 'B', 'C') or source not in ('legacy', 'three_pose')
                     or not isinstance(sample_id, str) or not sample_id):
@@ -324,6 +331,7 @@ class PoseHold:
                                 self.status['supports_axis_release'] = event.get('supports_axis_release') is True
                                 self.status['supports_axis_rehold'] = event.get('supports_axis_rehold') is True
                                 self.status['supports_live_recall'] = event.get('supports_live_recall') is True
+                                self.status['supports_full_hold_recall'] = self.status['supports_live_recall']
                         elif event.get('event') in ('recall_started', 'recall_arrived'):
                             self._live_recall_event(event)
                         elif event.get('event') == 'axis_released':
@@ -381,7 +389,7 @@ class PoseHold:
         with self.lock:
             self.latest = None
             self.skip_review_round = True
-            self.status.update(ready=False, measure_ready=False, last_review_id=event['id'])
+            self.status.update(hold_token=None, ready=False, measure_ready=False, last_review_id=event['id'])
             if event['event'] == 'encoder_review_recovered':
                 self.status['reviews'] = event['review_index']
             if self.stop.is_set() or event['event'] == 'encoder_review_rejected':
@@ -431,6 +439,8 @@ class PoseHold:
                     self.live_recall_stage = self.live_recall_words = None
                 else:
                     phase = 'recall_settling'
+            if ready and not released and self.status.get('supports_full_hold_recall') and not self.status.get('hold_token'):
+                self.status['hold_token'] = uuid.uuid4().hex
             self.status.update(phase=phase, ready=ready and not released,
                                measure_ready=ready, elapsed_ms=event['elapsed_ms'])
 
@@ -555,6 +565,7 @@ class ProbeWorker:
     def __init__(self, *, servo_calibration=False):
         self.servo_calibration = servo_calibration
         self.binary_dir = None
+        self.connected = False
         self.imu = None
         self.condition = threading.Condition()
         self.latest = None
@@ -587,7 +598,7 @@ class ProbeWorker:
         return event
 
     def connect(self, request):
-        if self.imu is not None:
+        if self.connected:
             raise ValueError('probe worker is already connected')
         bus = request.get('bus', '/dev/i2c-0')
         address = request.get('address', 0x6a)
@@ -601,33 +612,52 @@ class ProbeWorker:
             raise ValueError('Rust probe directory must be an absolute Linux path')
         self.binary_dir = Path(binary_dir)
         imu_probe = self.binary_dir/'imu-probe'
-        if not imu_probe.is_file() or not os.access(imu_probe, os.X_OK):
-            raise ValueError(f'missing executable {imu_probe}; install the AX Rust probes first')
-        self.imu = subprocess.Popen(
-            [str(imu_probe), '--bus', bus, '--address', hex(address),
-             '--samples', str(SAMPLE_LIMIT), '--hz', str(SAMPLE_HZ)],
-            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            bufsize=0)
+        self.stream_error = ''
+        self.latest = None
         try:
-            event = self._read_imu_event(12.)
+            if not imu_probe.is_file() or not os.access(imu_probe, os.X_OK):
+                raise ValueError(f'missing executable {imu_probe}')
+            self.imu = subprocess.Popen(
+                [str(imu_probe), '--bus', bus, '--address', hex(address),
+                 '--samples', str(SAMPLE_LIMIT), '--hz', str(SAMPLE_HZ)],
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0)
+            event = self._read_imu_event(2. if self.servo_calibration else 12.)
             if event.get('event') != 'identity' or event.get('who_am_i') != 5:
                 raise ValueError('imu-probe did not confirm QMI8658A WHO_AM_I 0x05')
+            identity = dict(who_am_i=event['who_am_i'], revision=event['revision'],
+                            bus=event.get('bus', bus), address=event.get('address', address),
+                            rust_probe=str(imu_probe))
+        except (OSError, ValueError, KeyError) as error:
+            self._close_imu()
+            if not self.servo_calibration:
+                raise
+            servo_probe = self.binary_dir/'servo-probe'
+            if not servo_probe.is_file() or not os.access(servo_probe, os.X_OK):
+                raise ValueError(f'missing executable {servo_probe}') from error
+            self.stream_error = str(error)
+            identity = None
+        self.connected = True
+        if self.imu is not None:
             threading.Thread(target=self._stream, daemon=True).start()
-            return dict(who_am_i=event['who_am_i'], revision=event['revision'],
-                        bus=event.get('bus', bus), address=event.get('address', address),
-                        rust_probe=str(imu_probe))
-        except BaseException:
-            self.close()
-            raise
+        return identity
 
     def _stream(self):
         # Drain the independent probe even during a long UART scan.
         try:
             while self.imu is not None:
-                event = self._read_imu_event(2.)
-                sample = sample_from_event(event)
-                sample['probe_elapsed_us'] = event['elapsed_us']
+                try:
+                    event = self._read_imu_event(2.)
+                    sample = sample_from_event(event)
+                    sample['probe_elapsed_us'] = event['elapsed_us']
+                except (TimeoutError, KeyError, ValueError) as error:
+                    if not self.servo_calibration:
+                        raise
+                    with self.condition:
+                        self.stream_error = str(error)
+                        self.condition.notify_all()
+                    continue
                 with self.condition:
+                    self.stream_error = ''
                     self.latest = sample
                     self.last_imu_time = time.monotonic()
                     self.hold.check_recall_imu(sample)
@@ -644,12 +674,19 @@ class ProbeWorker:
     def sample(self):
         with self.condition:
             previous = self.latest
-            if not self.condition.wait_for(lambda: self.latest is not previous or self.stream_error, 2.):
-                raise TimeoutError('imu-probe fresh sample timeout')
-            if self.stream_error:
-                raise ValueError(self.stream_error)
+            # A host poll renews the UART watchdog during calibration even if I2C is silent.
+            timeout = .2 if self.servo_calibration else 2.
+            fresh = self.condition.wait_for(lambda: self.latest is not previous or self.stream_error, timeout)
+            if not fresh or self.stream_error:
+                if not self.servo_calibration:
+                    if self.stream_error:
+                        raise ValueError(self.stream_error)
+                    raise TimeoutError('imu-probe fresh sample timeout')
+                reply = dict(imu_error=self.stream_error or 'IMU 暂无新样本')
+            else:
+                reply = dict(self.latest)
             self.hold.heartbeat()
-            return dict(self.latest, pose_hold=self.hold.state())
+            return dict(reply, pose_hold=self.hold.state())
 
     def _read_servo(self, servo_id, port, read_position=True, *, allow_signed=False):
         probe = self.binary_dir/'servo-probe'
@@ -702,6 +739,10 @@ class ProbeWorker:
         self.hold.release()
         if self.hold.thread:
             self.hold.thread.join()
+        self.connected = False
+        self._close_imu()
+
+    def _close_imu(self):
         child, self.imu = self.imu, None
         if child is None:
             return
@@ -729,14 +770,14 @@ def main():
                     result = worker.connect(request)
                 elif action == 'sample':
                     result = worker.sample()
-                elif action == 'snapshot' and worker.imu is not None:
+                elif action == 'snapshot' and worker.connected:
                     result = worker.snapshot(request)
-                elif action == 'hold-start' and worker.imu is not None:
+                elif action == 'hold-start' and worker.connected:
                     result = worker.hold.start(request['port'], request['ids'])
-                elif action == 'hold-recall' and worker.imu is not None:
+                elif action == 'hold-recall' and worker.connected:
                     result = worker.hold.start(request['port'], request['ids'], pose=request['pose'],
                                                positions=request['positions'], offset_bytes=request['offset_bytes'])
-                elif action == 'hold-recall-live' and worker.imu is not None:
+                elif action == 'hold-recall-live' and worker.connected:
                     result = worker.hold.recall_live(request)
                 elif action == 'hold-release':
                     result = worker.hold.release()

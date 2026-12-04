@@ -30,6 +30,7 @@ class ArchivedCalibrationTests(unittest.TestCase):
         self.assertEqual(ids, survey['model']['suggested_ids'])
         index = ids.index(33)
         for slot, pose in final['poses'].items():
+            self.assertEqual(pose['single_turn_counts'], [n % 4096 for n in pose['counts']])
             provenance = pose['provenance']
             self.assertEqual(provenance['whole_body_sample_id'], source['sample_ids'][slot])
             sample = load(provenance['per_axis_evidence']['33'])

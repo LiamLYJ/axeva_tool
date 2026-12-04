@@ -112,6 +112,48 @@ class EncoderAnglesTests(unittest.TestCase):
         self.assertEqual(row['c_magnitude_deg'], (2474-2037)*360/4096)
         self.assertIsNone(row['c_deg'])
 
+    def test_ab_mapping_without_endpoints_counts_only_observed_directions(self):
+        poses = dict(A=capture('a', [4090]*14, [0]*14),
+                     B=capture('b', [4100]*14, [None]*14))
+        b = poses['B']
+        b.update(is_endpoint=False, directions=[1, -1, None] + [1]*11)
+        b['counts'][3:6] = [4090, 4083, 4082]  # no motion, weak, exactly 8
+        result = encoder_result(poses)
+        self.assertFalse(result['all_directions_ready'])
+        self.assertEqual(result['directions_ready_count'], 11)
+        self.assertEqual([r['sign'] for r in result['joints'][:6]], [1,-1,None,None,-1,-1])
+        self.assertEqual(result['joints'][0]['b_deg'], 10*360/4096)
+        self.assertTrue(all(row['range_rad'] is None for row in result['joints']))
+        b.update(counts=[4100]*14, directions=[1]*14)
+        poses['C'] = capture('c', [4050]*14, [None]*14)
+        result = encoder_result(poses)
+        self.assertTrue(result['all_directions_ready'])
+        self.assertFalse(result['all_ranges_ready'])
+        for row in result['joints']:
+            self.assertEqual(row['status'], 'reference_only_b')
+            self.assertIsNone(row['expected_c_direction'])
+            self.assertIsNone(row['lower_deg'])
+            self.assertIsNone(row['upper_deg'])
+            self.assertEqual(row['c_deg'], -40*360/4096)
+
+    def test_c_signs_check_zero_and_both_sides_without_changing_count_angles(self):
+        poses = {slot:capture(slot,[count]*14,[None]*14) for slot,count in zip('ABC',(40,-60,61))}
+        poses['B']['directions'] = [1]*14
+        poses['C']['counts'][:2] = [40,40]
+        poses['C']['directions'] = [0,-1,1,-1,0,None]+[None]*8
+        result = encoder_result(poses)
+        self.assertTrue(result['all_directions_ready'])
+        self.assertFalse(result['all_ranges_ready'])
+        rows = result['joints']
+        self.assertEqual([r['status'] for r in rows[:6]], ['ok','c_direction_mismatch',
+                         'c_direction_mismatch','ok','c_direction_mismatch','ok'])
+        self.assertEqual(rows[0]['c_direction'], 0)
+        self.assertEqual(rows[0]['lower_deg'], 0)
+        self.assertEqual(rows[1]['c_deg'], 0)
+        self.assertIsNone(rows[2]['range_rad'])
+        self.assertEqual(rows[2]['c_deg'], rows[3]['c_deg'])
+        self.assertNotIn('c_direction', rows[5])
+
     def test_direction_array_is_nullable_strict_and_copied(self):
         valid = [-1,1]+[None]*12
         self.assertEqual(checked_directions(valid), valid)
@@ -119,6 +161,11 @@ class EncoderAnglesTests(unittest.TestCase):
         for invalid in [None, valid[:-1], list(range(14)), [True]*14, [-1.]*14, ['-1']*14]:
             with self.assertRaises(ValueError):
                 checked_directions(invalid)
+            with self.assertRaises(ValueError):
+                checked_directions(invalid, 'C')
+        with self.assertRaises(ValueError):
+            checked_directions([0]*14)
+        self.assertEqual(checked_directions([0]*14, 'C'), [0]*14)
 
 
 if __name__ == '__main__':

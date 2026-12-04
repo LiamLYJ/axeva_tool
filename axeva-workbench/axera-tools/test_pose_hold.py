@@ -168,6 +168,34 @@ class PoseHoldTests(unittest.TestCase):
             self.assertEqual(self.hold.state()['phase'], 'holding' if scan == 8 else 'recall_settling')
         self.assertEqual(self.hold.freeze('r')['positions'][:2], [4406,-21])
 
+    def test_full_hold_can_chain_targets_without_toggling_torque(self):
+        reader = self.fixed_hold()
+        self.hold.status.update(supports_live_recall=True, supports_full_hold_recall=True, release_tokens={})
+        self.hold._round(feedback(1000, 3), self.port, self.offsets)
+        for pose, target in [('A', 4500), ('B', -17), ('C', 2222)]:
+            token = self.hold.state()['hold_token']
+            request = dict(confirmed=True, pose=pose, sample_id='sample-'+pose, target_source='three_pose',
+                           positions=[target]*14, offset_bytes=self.offsets, ids=HOLD_IDS, port=self.port,
+                           run_id='r', release_tokens={}, hold_token=token)
+            self.assertEqual(self.hold.recall_live(request)['phase'], 'recall_preparing')
+            goal = target if target >= 0 else 0x8000 | -target
+            self.assertEqual(reader.readline(), 'P'+f'{goal:04x}'*14+'0000'*14+'\n')
+            self.hold._live_recall_event(dict(event='recall_started', positions_raw=[goal]*14, rearmed_ids=[]))
+            self.hold._live_recall_event(dict(event='recall_arrived', positions_raw=[goal]*14))
+            for scan in (4, 5):
+                sample = feedback(goal, scan)
+                for row in sample['servos']:
+                    row['target_raw'] = goal
+                self.hold._round(sample, self.port, self.offsets)
+                if scan == 4:
+                    with self.assertRaises(ValueError):
+                        self.hold.recall_live(request)
+            self.assertEqual(self.hold.freeze('r')['torque'], [1]*14)
+            self.assertNotEqual(self.hold.state()['hold_token'], token)
+            with self.assertRaises(ValueError):
+                self.hold.recall_live(request)
+        self.hold.child.terminate.assert_not_called()
+
     def test_live_recall_rejects_stale_geometry_and_tokens_before_writing(self):
         reader, req = self.mixed_recall_fixture()
         for bad in [dict(ids=[True]+HOLD_IDS[1:]), dict(ids=list(map(float, HOLD_IDS))), dict(port='/dev/ttyS3'),
@@ -488,10 +516,76 @@ class PoseHoldTests(unittest.TestCase):
                 s.control_pose_hold('recall', request)
                 s.backend.request.assert_called_with('hold-recall', port=self.port, ids=HOLD_IDS, pose=pose,
                                                      positions=[count]*14, offset_bytes=self.offsets)
+                s.control_pose_hold('recall', dict(request, run_id='held', hold_token='fresh',
+                                                   release_tokens={}, rearm_released=False))
+                s.backend.request.assert_called_with('hold-recall-live', port=self.port, ids=HOLD_IDS, pose=pose,
+                                                     positions=[count]*14, offset_bytes=self.offsets, hold_token='fresh',
+                                                     run_id='held', release_tokens={}, confirmed=True,
+                                                     sample_id=token, target_source='legacy')
                 self.assertEqual(json.dumps(s.captures), original)
             self.assertEqual(set(s.state()['recall_targets']), {'A', 'B'})
             s.config['host'] = 'other-board'
             self.assertEqual(s.state()['recall_targets'], {})
+
+    def test_imu_absent_on_connect_keeps_calibration_rpc_alive(self):
+        with tempfile.TemporaryDirectory() as folder:
+            servo = Path(folder)/'servo-probe'
+            servo.touch(mode=0o700)
+            config = dict(binary_dir=folder)
+            with self.assertRaisesRegex(ValueError, 'imu-probe'):
+                ProbeWorker().connect(config)
+            self.assertIsNone(self.worker.connect(config))
+            self.assertTrue(self.worker.connected)
+            with patch.object(self.hold, 'heartbeat') as pulse:
+                status = self.worker.sample()
+                pulse.assert_called_once()
+            self.assertIn('imu-probe', status['imu_error'])
+            self.assertNotIn('timestamp_count', status)
+            self.worker.close()
+            self.assertFalse(self.worker.connected)
+
+    def test_calibration_imu_stream_recovers_after_timeout(self):
+        self.worker.imu = MagicMock()
+        sample = dict(timestamp_count=17, temperature_c=20., raw_acceleration=[0]*3,
+                      raw_angular_velocity=[0]*3, acceleration_m_s2=[0., 0., 9.8],
+                      angular_velocity_rad_s=[0.]*3)
+        def events():
+            yield TimeoutError('paused')
+            self.assertEqual(self.worker.stream_error, 'paused')
+            yield dict(event='sample', sample=sample, elapsed_us=3000)
+            self.assertEqual(self.worker.stream_error, '')
+            self.assertEqual(self.worker.latest['timestamp_count'], 17)
+            yield ConnectionError('sensor offline')
+        with patch.object(self.worker, '_read_imu_event', side_effect=events()):
+            self.worker._stream()
+        self.assertEqual(self.worker.stream_error, 'sensor offline')
+        self.assertFalse(self.hold.stop.is_set())
+
+    def test_imu_outage_preserves_servo_status_and_only_records_real_samples(self):
+        with tempfile.TemporaryDirectory() as folder:
+            session = Session(None, folder, servo_calibration=True)
+            session.connected = True
+            session.config = dict(mode='ssh')
+            session.backend = MagicMock()
+            def sample():
+                yield dict(imu_error='I2C offline', pose_hold=dict(phase='partial'))
+                self.assertTrue(session.connected)
+                self.assertEqual(session.pose_hold['phase'], 'partial')
+                self.assertEqual(session.imu_error, 'I2C offline')
+                self.assertEqual(session.sequence, 0)
+                with self.assertRaisesRegex(ValueError, 'I2C'):
+                    session.capture(dict(kind='gyro'))
+                yield dict(timestamp_count=1, acceleration_m_s2=[0, 0, 9.8], angular_velocity_rad_s=[0]*3,
+                           raw_acceleration=[0]*3, raw_angular_velocity=[0]*3, temperature_c=20,
+                           pose_hold=dict(phase='holding'))
+                self.assertEqual(session.sequence, 1)
+                self.assertEqual(session.imu_error, '')
+                raise ConnectionError('control link lost')
+            session.backend.sample.side_effect = sample()
+            session._sample_loop()
+            self.assertFalse(session.connected)
+            self.assertEqual(session.error, 'control link lost')
+            session.backend.close.assert_called_once()
 
     def test_default_worker_enforces_imu_and_uses_single_turn_probe(self):
         worker = ProbeWorker()
